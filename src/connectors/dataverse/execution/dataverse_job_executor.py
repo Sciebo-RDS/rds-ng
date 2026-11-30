@@ -55,6 +55,7 @@ from connectors.dataverse.dataverse.dataverse_request_data import (
     DataverseFileObject,
     DataverseUserObject,
 )
+from connectors.dataverse.settings import DataverseSettingIDs
 
 
 class DataverseJobExecutor(ConnectorJobExecutor):
@@ -79,6 +80,8 @@ class DataverseJobExecutor(ConnectorJobExecutor):
             target_channel=target_channel,
             tunnel_type=MemoryBrokerTunnel,
         )
+
+        self._collection_id = comp.data.config.value(DataverseSettingIDs.COLLECTION_ID)
 
         self._dataverse_client = DataverseClient(
             comp,
@@ -201,7 +204,7 @@ class DataverseJobExecutor(ConnectorJobExecutor):
             )
         )
 
-        collection_id = dataverse_user.user_identifier.lstrip("@")
+        collection_id = self._get_collection_id(dataverse_user=dataverse_user)
         self._dataverse_client.get_collection(
             collection_id=collection_id,
             callbacks=callbacks,
@@ -235,7 +238,7 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         )
         callbacks.failed(lambda exc: self._create_collection_failed(exc))
 
-        collection_id = dataverse_user.user_identifier.lstrip("@")
+        collection_id = self._get_collection_id(dataverse_user=dataverse_user)
         self._dataverse_client.create_collection(
             collection_name=dataverse_user.user_display_name,
             collection_id=collection_id,
@@ -490,6 +493,14 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         self.set_failed(f"Failed to upload {path}: {str(exc)}")
 
     # Miscellaneous
+
+    def _get_collection_id(
+        self, *, dataverse_user: DataverseUserObject | None = None
+    ) -> str:
+        collection_id = self._collection_id
+        if collection_id == "" and dataverse_user is not None:
+            collection_id = dataverse_user.user_identifier.lstrip("@")
+        return collection_id
 
     def _delete_failed_project(self, dataverse_dataset: DataverseDatasetObject) -> None:
         if not self._reuse_external_project:
