@@ -35,6 +35,7 @@ def create_project_jobs_service(comp: BackendComponent) -> Service:
             job = ConnectorJob(
                 project=msg.project,
                 connector_instance=msg.connector_instance,
+                host_instance=msg.host_instance,
                 user_token=msg.user_token,
                 broker_token=msg.broker_token,
                 additional_files={
