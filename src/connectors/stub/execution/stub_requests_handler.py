@@ -15,6 +15,7 @@ class StubRequestsHandler(ConnectorRequestsHandler):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,

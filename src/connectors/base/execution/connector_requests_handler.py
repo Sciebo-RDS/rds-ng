@@ -26,6 +26,7 @@ class ConnectorRequestsHandler(abc.ABC):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,
@@ -37,6 +38,7 @@ class ConnectorRequestsHandler(abc.ABC):
         Args:
             project: The project.
             connector_instance: The connector instance.
+            host_instance: The host instance ID.
             user_token: The user token.
             external_state: The current external state.
             callbacks: Callbacks to be invoked upon completion.

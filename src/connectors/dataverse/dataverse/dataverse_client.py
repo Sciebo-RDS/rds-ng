@@ -19,7 +19,8 @@ from common.py.services import Service
 from connectors.base.integration.execution.requests_executor import (
     RequestsExecutor,
 )
-from connectors.dataverse.dataverse.dataverse_callbacks import (
+
+from .dataverse_callbacks import (
     DataverseCreateCollectionCallbacks,
     DataverseCreateDatasetCallbacks,
     DataverseDeleteAllFilesCallbacks,
@@ -31,7 +32,7 @@ from connectors.dataverse.dataverse.dataverse_callbacks import (
     DataverseUpdateDatasetCallbacks,
     DataverseUploadFileCallbacks,
 )
-from connectors.dataverse.dataverse.dataverse_request_data import (
+from .dataverse_request_data import (
     DataverseCollectionObject,
     DataverseCreateDatasetObject,
     DataverseDatasetObject,
@@ -41,7 +42,8 @@ from connectors.dataverse.dataverse.dataverse_request_data import (
     DataverseRequestData,
     DataverseUserObject,
 )
-from connectors.dataverse.metadata.dataverse_metadata import DataverseMetadataBuilder
+from ..metadata.dataverse_metadata import DataverseMetadataBuilder
+from ...base.tenants import get_tenant_config_value
 
 
 class DataverseClient(RequestsExecutor):
@@ -55,6 +57,7 @@ class DataverseClient(RequestsExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         auth_channel: Channel,
         user_token: UserToken,
         max_attempts: int = 1,
@@ -65,6 +68,7 @@ class DataverseClient(RequestsExecutor):
             comp (BackendComponent): The global component.
             svc (Service): The service used for message sending.
             connector_instance (ConnectorInstanceID): The connector instance ID.
+            host_instance: The host instance ID.
             auth_channel (Channel): Channel to fetch authorization tokens from.
             user_token (UserToken): The user token.
             max_attempts (int, optional): The number of attempts for each operation; cannot be lass than 1. Defaults to 1.
@@ -76,9 +80,14 @@ class DataverseClient(RequestsExecutor):
             comp,
             svc,
             connector_instance=connector_instance,
+            host_instance=host_instance,
             auth_channel=auth_channel,
             user_token=user_token,
-            base_url=comp.data.config.value(ConnectorSettingIDs.TARGET),
+            base_url=get_tenant_config_value(
+                comp.data.config,
+                ConnectorSettingIDs.TARGET,
+                host_instance=host_instance,
+            ),
             max_attempts=max_attempts,
             attempts_delay=attempts_delay,
         )

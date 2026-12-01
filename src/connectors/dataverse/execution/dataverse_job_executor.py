@@ -31,12 +31,11 @@ from common.py.integration.resources.transmitters.resources_transmitter_callback
     ResourcesTransmitterPrepareCallbacks,
 )
 from common.py.services.service import Service
+from common.py.utils import debug_print
 from common.py.utils.paths import relativize_path
 from common.py.utils.strings import human_readable_file_size
-from connectors.base.data.entities.connector.connector_job import ConnectorJob
-from connectors.base.data.types.callbacks import ProjectExternalStateCallbacks
-from connectors.base.execution.connector_job_executor import ConnectorJobExecutor
-from connectors.dataverse.dataverse.dataverse_callbacks import (
+
+from ..dataverse.dataverse_callbacks import (
     DataverseCreateCollectionCallbacks,
     DataverseCreateDatasetCallbacks,
     DataverseDeleteAllFilesCallbacks,
@@ -46,8 +45,8 @@ from connectors.dataverse.dataverse.dataverse_callbacks import (
     DataverseUpdateDatasetCallbacks,
     DataverseUploadFileCallbacks,
 )
-from connectors.dataverse.dataverse.dataverse_client import DataverseClient
-from connectors.dataverse.dataverse.dataverse_request_data import (
+from ..dataverse.dataverse_client import DataverseClient
+from ..dataverse.dataverse_request_data import (
     DataverseCollectionObject,
     DataverseCreateDatasetObject,
     DataverseDatasetObject,
@@ -55,7 +54,11 @@ from connectors.dataverse.dataverse.dataverse_request_data import (
     DataverseFileObject,
     DataverseUserObject,
 )
-from connectors.dataverse.settings import DataverseSettingIDs
+from ..settings import DataverseSettingIDs
+from ...base.data.entities.connector.connector_job import ConnectorJob
+from ...base.data.types.callbacks import ProjectExternalStateCallbacks
+from ...base.execution.connector_job_executor import ConnectorJobExecutor
+from ...base.tenants import get_tenant_config_value
 
 
 class DataverseJobExecutor(ConnectorJobExecutor):
@@ -81,12 +84,19 @@ class DataverseJobExecutor(ConnectorJobExecutor):
             tunnel_type=MemoryBrokerTunnel,
         )
 
-        self._collection_id = comp.data.config.value(DataverseSettingIDs.COLLECTION_ID)
+        self._collection_id = get_tenant_config_value(
+            comp.data.config,
+            DataverseSettingIDs.COLLECTION_ID,
+            host_instance=job.host_instance,
+        )
+
+        debug_print(self._collection_id, topic="COLLECTION ID")
 
         self._dataverse_client = DataverseClient(
             comp,
             svc,
             connector_instance=job.connector_instance,
+            host_instance=job.host_instance,
             auth_channel=target_channel,
             user_token=self.job.user_token,
         )
