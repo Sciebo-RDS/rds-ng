@@ -31,7 +31,6 @@ from common.py.integration.resources.transmitters.resources_transmitter_callback
     ResourcesTransmitterPrepareCallbacks,
 )
 from common.py.services.service import Service
-from common.py.utils import debug_print
 from common.py.utils.paths import relativize_path
 from common.py.utils.strings import human_readable_file_size
 
@@ -89,8 +88,6 @@ class DataverseJobExecutor(ConnectorJobExecutor):
             DataverseSettingIDs.COLLECTION_ID,
             host_instance=job.host_instance,
         )
-
-        debug_print(self._collection_id, topic="COLLECTION ID")
 
         self._dataverse_client = DataverseClient(
             comp,
