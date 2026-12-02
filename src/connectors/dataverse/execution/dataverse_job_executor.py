@@ -35,6 +35,7 @@ from common.py.utils.paths import relativize_path
 from common.py.utils.strings import human_readable_file_size
 
 from ..dataverse.dataverse_callbacks import (
+    DataverseAllowedLanguaguesCallbacks,
     DataverseCreateCollectionCallbacks,
     DataverseCreateDatasetCallbacks,
     DataverseDeleteAllFilesCallbacks,
@@ -46,6 +47,7 @@ from ..dataverse.dataverse_callbacks import (
 )
 from ..dataverse.dataverse_client import DataverseClient
 from ..dataverse.dataverse_request_data import (
+    DataverseAllowedLanguagesObject,
     DataverseCollectionObject,
     DataverseCreateDatasetObject,
     DataverseDatasetObject,
@@ -223,11 +225,9 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         *,
         external_state: ProjectExternalState,
     ) -> None:
-        if self.is_active:
-            if self._reuse_external_project:
-                self._dataset_update(external_state)
-            else:
-                self._dataset_create(dataverse_user_collection)
+        self._get_allowed_languages(
+            dataverse_user_collection, external_state=external_state
+        )
 
     def _get_collection_failed(
         self,
@@ -256,11 +256,76 @@ class DataverseJobExecutor(ConnectorJobExecutor):
     def _create_collection_failed(self, exc: Exception) -> None:
         self.set_failed(f"Could not create a collection: {str(exc)}")
 
+    # -- Language handling
+    def _get_allowed_languages(
+        self,
+        dataverse_user_collection: DataverseCollectionObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        self.report_message("Querying allowed languages...")
+
+        callbacks = DataverseAllowedLanguaguesCallbacks()
+        callbacks.done(
+            lambda data: self._get_allowed_languages_done(
+                dataverse_user_collection, data, external_state=external_state
+            )
+        )
+        callbacks.failed(
+            lambda exc: self._get_allowed_languages_failed(
+                exc, dataverse_user_collection, external_state=external_state
+            )
+        )
+
+        self._dataverse_client.get_allowed_languages(
+            dataverse_user_collection.alias, callbacks=callbacks
+        )
+
+    def _get_allowed_languages_done(
+        self,
+        dataverse_user_collection: DataverseCollectionObject,
+        dataverse_allowed_languages: DataverseAllowedLanguagesObject | None,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        # If any languages are returned, use "en" (English) if it is available, otherwise, use the first match
+        metadata_language: str | None = None
+        if dataverse_allowed_languages is not None:
+            metadata_language = (
+                "en"
+                if "en" in dataverse_allowed_languages.languages
+                else dataverse_allowed_languages.languages[0]
+            )
+
+        if self.is_active:
+            if self._reuse_external_project:
+                self._dataset_update(
+                    external_state, metadata_language=metadata_language
+                )
+            else:
+                self._dataset_create(
+                    dataverse_user_collection, metadata_language=metadata_language
+                )
+
+    def _get_allowed_languages_failed(
+        self,
+        exc: Exception,
+        dataverse_user_collection: DataverseCollectionObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        # Language query errors are ignored
+        self._get_allowed_languages_done(
+            dataverse_user_collection, None, external_state=external_state
+        )
+
     # -- Dataset creation
 
     def _dataset_create(
         self,
         dataverse_user_collection: DataverseCollectionObject,
+        *,
+        metadata_language: str | None,
     ) -> None:
         self.report_message("Creating dataset...")
 
@@ -269,7 +334,10 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         callbacks.failed(lambda exc: self._dataset_create_failed(exc))
 
         self._dataverse_client.create_dataset(
-            dataverse_user_collection.alias, self._job.project, callbacks=callbacks
+            dataverse_user_collection.alias,
+            self._job.project,
+            metadata_language=metadata_language,
+            callbacks=callbacks,
         )
 
     def _dataset_create_done(
@@ -310,6 +378,8 @@ class DataverseJobExecutor(ConnectorJobExecutor):
     def _dataset_update(
         self,
         external_state: ProjectExternalState,
+        *,
+        metadata_language: str | None,
     ) -> None:
         self.report_message("Updating dataset...")
 
@@ -318,7 +388,10 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         callbacks.failed(lambda exc: self._dataset_update_failed(exc))
 
         self._dataverse_client.update_dataset(
-            external_state.external_id, self._job.project, callbacks=callbacks
+            external_state.external_id,
+            self._job.project,
+            metadata_language=metadata_language,
+            callbacks=callbacks,
         )
 
     def _dataset_update_done(

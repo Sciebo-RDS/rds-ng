@@ -130,6 +130,16 @@ class DataverseUserObject(DataverseObject):
         return self.value(self._get_data_path("persistentUserId"))
 
 
+class DataverseAllowedLanguagesObject(DataverseObject):
+    """
+    Dataverse allowed languages object.
+    """
+
+    @property
+    def languages(self) -> list:
+        return [locale["locale"] for locale in self.value("data")]
+
+
 class DataverseCollectionObject(DataverseObject):
     """
     Dataverse collection object.
