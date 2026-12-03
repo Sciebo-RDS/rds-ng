@@ -142,7 +142,7 @@ services:
 
     # Other services
     nextcloud:
-        image: nextcloud:34
+        image: nextcloud:35
         container_name: nextcloud
         environment:
             OVERWRITEPROTOCOL: "https"
