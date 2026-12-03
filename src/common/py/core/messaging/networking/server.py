@@ -9,6 +9,7 @@ import socketio
 from .. import Message, Payload
 from ..composers import MessageBuilder
 from ...logging import info, warning, debug
+from ....settings import NetworkServerSettingIDs
 from ....utils import UnitID
 from ....utils.config import Configuration
 
@@ -59,10 +60,14 @@ class Server(socketio.Server):
 
         self._message_builder = message_builder
 
+        ping_timeout = self._config.value(NetworkServerSettingIDs.CONNECTION_TIMEOUT)
+
         super().__init__(
             async_mode="gevent",
             cors_allowed_origins=self._get_allowed_origins(),
             cors_credentials=True,
+            ping_timeout=ping_timeout,
+            ping_interval=ping_timeout * 1.25,
         )
 
         self._connected_components: typing.Dict[UnitID, Server._ComponentEntry] = {}

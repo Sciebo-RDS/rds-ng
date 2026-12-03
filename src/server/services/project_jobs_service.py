@@ -180,6 +180,7 @@ def create_project_jobs_service(comp: ServerComponent) -> Service:
                 ctx.message_builder,
                 project=project,
                 connector_instance=msg.connector_instance,
+                host_instance=msg.host_instance,
                 user_token=ctx.session.user_token,
                 broker_token=broker_token,
                 additional_files=auto_exports,

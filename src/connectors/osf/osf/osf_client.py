@@ -33,6 +33,7 @@ from .osf_request_data import (
 )
 from ..metadata import OSFMetadataCreator
 from ...base.integration.execution import RequestsExecutor
+from ...base.tenants import get_tenant_config_value
 
 
 class OSFClient(RequestsExecutor):
@@ -46,6 +47,7 @@ class OSFClient(RequestsExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         auth_channel: Channel,
         user_token: UserToken,
         max_attempts: int = 1,
@@ -56,6 +58,7 @@ class OSFClient(RequestsExecutor):
             comp: The global component.
             svc: The service used for message sending.
             connector_instance: The connector instance ID.
+            host_instance: The host instance ID.
             auth_channel: Channel to fetch authorization tokens from.
             user_token: The user token.
             max_attempts: The number of attempts for each operation; cannot be less than 1.
@@ -67,9 +70,14 @@ class OSFClient(RequestsExecutor):
             comp,
             svc,
             connector_instance=connector_instance,
+            host_instance=host_instance,
             auth_channel=auth_channel,
             user_token=user_token,
-            base_url=comp.data.config.value(ConnectorSettingIDs.TARGET),
+            base_url=get_tenant_config_value(
+                comp.data.config,
+                ConnectorSettingIDs.TARGET,
+                host_instance=host_instance,
+            ),
             max_attempts=max_attempts,
             attempts_delay=attempts_delay,
         )

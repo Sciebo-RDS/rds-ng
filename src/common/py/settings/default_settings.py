@@ -34,6 +34,7 @@ def get_default_settings() -> typing.Dict[SettingID, typing.Any]:
         NetworkSettingIDs.EXTERNAL_REQUESTS_TIMEOUT: 90,
         NetworkServerSettingIDs.ALLOWED_ORIGINS: "",
         NetworkServerSettingIDs.IDLE_TIMEOUT: 60 * 60,
+        NetworkServerSettingIDs.CONNECTION_TIMEOUT: 90,
         NetworkClientSettingIDs.SERVER_ADDRESS: "",
         NetworkClientSettingIDs.CONNECTION_TIMEOUT: 60,
         # Integration settings

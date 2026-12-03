@@ -1,5 +1,6 @@
 import typing
 
+from common.py.utils import debug_print
 from ...base.component import ConnectorComponent
 
 
@@ -16,6 +17,13 @@ class DataverseConnectorComponent(ConnectorComponent):
             handler_type=DataverseRequestsHandler,
             module_name=__name__,
         )
+
+    def _add_connector_settings(self) -> None:
+        from ..settings import get_dataverse_settings
+
+        super()._add_connector_settings()
+
+        self.data.config.add_defaults(get_dataverse_settings())
 
     @staticmethod
     def instance() -> "DataverseConnectorComponent":

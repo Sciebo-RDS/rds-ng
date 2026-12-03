@@ -60,6 +60,7 @@ export class ListProjectJobsReply extends CommandReply {
 export class InitiateProjectJobCommand extends Command {
     public readonly project_id: ProjectID = 0;
     public readonly connector_instance: ConnectorInstanceID = "";
+    public readonly host_instance: string = "";
 
     // @ts-ignore
     @Type(() => ProjectExporterID)
@@ -72,19 +73,20 @@ export class InitiateProjectJobCommand extends Command {
         messageBuilder: MessageBuilder,
         projectID: ProjectID,
         connectorInstance: ConnectorInstanceID,
+        hostInstance: string,
         autoExports: ProjectExporterID[] = [],
         chain: Message | null = null
     ): CommandComposer<InitiateProjectJobCommand> {
         return messageBuilder.buildCommand(
             InitiateProjectJobCommand,
-            { project_id: projectID, connector_instance: connectorInstance, auto_exports: autoExports },
+            { project_id: projectID, connector_instance: connectorInstance, host_instance: hostInstance, auto_exports: autoExports },
             chain
         );
     }
 }
 
 /**
- * Reply to ``InitiateJobCommand``.
+ * Reply to ``InitiateProjectJobCommand``.
  */
 @Message.define("command/project-job/initiate/reply")
 export class InitiateProjectJobReply extends CommandReply {

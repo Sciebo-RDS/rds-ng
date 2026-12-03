@@ -31,9 +31,11 @@ class NetworkServerSettingIDs:
     Attributes:
         ALLOWED_ORIGINS: A comma-separated list of allowed origins; use the asterisk (*) to allow all (value type: ``string``).
         IDLE_TIMEOUT: The time (in seconds) until idle clients will be disconnected automatically; set to 0 to disable (value type: ``float``).
+        CONNECTION_TIMEOUT: The maximum time (in seconds) for connection ping attempts (value type: ``float``).
     """
     ALLOWED_ORIGINS = SettingID("network.server", "allowed_origins")
     IDLE_TIMEOUT = SettingID("network.server", "idle_timeout")
+    CONNECTION_TIMEOUT = SettingID("network.server", "connection_timeout")
 
 
 class NetworkClientSettingIDs:

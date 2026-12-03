@@ -74,7 +74,7 @@ class ZenodoJobExecutor(ConnectorJobExecutor):
             comp,
             svc,
             connector_instance=job.connector_instance,
-            auth_channel=target_channel,
+            host_instance=job.host_instance,
             user_token=self._job.user_token,
         )
 
@@ -82,6 +82,7 @@ class ZenodoJobExecutor(ConnectorJobExecutor):
             comp,
             svc,
             connector_instance=job.connector_instance,
+            host_instance=job.host_instance,
             auth_channel=target_channel,
             user_token=self._job.user_token,
             requests_options=RequestsExecutorOptions(content_type=None),

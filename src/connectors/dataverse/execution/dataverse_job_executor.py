@@ -1,3 +1,4 @@
+import datetime
 import typing
 from http import HTTPStatus
 
@@ -31,30 +32,38 @@ from common.py.integration.resources.transmitters.resources_transmitter_callback
     ResourcesTransmitterPrepareCallbacks,
 )
 from common.py.services.service import Service
+from common.py.utils import debug_print
 from common.py.utils.paths import relativize_path
 from common.py.utils.strings import human_readable_file_size
-from connectors.base.data.entities.connector.connector_job import ConnectorJob
-from connectors.base.data.types.callbacks import ProjectExternalStateCallbacks
-from connectors.base.execution.connector_job_executor import ConnectorJobExecutor
-from connectors.dataverse.dataverse.dataverse_callbacks import (
+
+from ..dataverse.dataverse_callbacks import (
+    DataverseAllowedLanguaguesCallbacks,
     DataverseCreateCollectionCallbacks,
     DataverseCreateDatasetCallbacks,
     DataverseDeleteAllFilesCallbacks,
     DataverseGetDatasetCallbacks,
     DataverseGetUserCallbacks,
     DataverseQueryCollectionCallbacks,
+    DataverseTokenExpirationCallbacks,
     DataverseUpdateDatasetCallbacks,
     DataverseUploadFileCallbacks,
 )
-from connectors.dataverse.dataverse.dataverse_client import DataverseClient
-from connectors.dataverse.dataverse.dataverse_request_data import (
+from ..dataverse.dataverse_client import DataverseClient
+from ..dataverse.dataverse_request_data import (
+    DataverseAllowedLanguagesObject,
     DataverseCollectionObject,
     DataverseCreateDatasetObject,
     DataverseDatasetObject,
     DataverseDatasetVersionObject,
     DataverseFileObject,
+    DataverseTokenExpirationObject,
     DataverseUserObject,
 )
+from ..settings import DataverseSettingIDs
+from ...base.data.entities.connector.connector_job import ConnectorJob
+from ...base.data.types.callbacks import ProjectExternalStateCallbacks
+from ...base.execution.connector_job_executor import ConnectorJobExecutor
+from ...base.tenants import get_tenant_config_value
 
 
 class DataverseJobExecutor(ConnectorJobExecutor):
@@ -80,10 +89,17 @@ class DataverseJobExecutor(ConnectorJobExecutor):
             tunnel_type=MemoryBrokerTunnel,
         )
 
+        self._collection_id = get_tenant_config_value(
+            comp.data.config,
+            DataverseSettingIDs.COLLECTION_ID,
+            host_instance=job.host_instance,
+        )
+
         self._dataverse_client = DataverseClient(
             comp,
             svc,
             connector_instance=job.connector_instance,
+            host_instance=job.host_instance,
             auth_channel=target_channel,
             user_token=self.job.user_token,
         )
@@ -174,10 +190,55 @@ class DataverseJobExecutor(ConnectorJobExecutor):
     ):
         self.report_message(f"Found user {dataverse_user.user_identifier}")
 
-        self._get_collection(dataverse_user, external_state=external_state)
+        self._get_user_token_expiration_date(
+            dataverse_user, external_state=external_state
+        )
 
     def _get_user_failed(self, exc: Exception) -> None:
-        self.set_failed(f"Unable to find a user for the given API-Token: {str(exc)}")
+        self.set_failed(f"Unable to find a user for the given API token: {str(exc)}")
+
+    def _get_user_token_expiration_date(
+        self,
+        dataverse_user: DataverseUserObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        self.report_message("Getting user token expiration date...")
+
+        callbacks = DataverseTokenExpirationCallbacks()
+        callbacks.done(
+            lambda data: self._get_user_token_expiration_date_done(
+                dataverse_user, data, external_state=external_state
+            )
+        )
+        callbacks.failed(lambda exc: self._get_user_token_expiration_date_failed(exc))
+
+        self._dataverse_client.get_token_expiration_date(callbacks=callbacks)
+
+    def _get_user_token_expiration_date_done(
+        self,
+        dataverse_user: DataverseUserObject,
+        expiration_date: DataverseTokenExpirationObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        if expiration_date.expiration_date is not None:
+            if expiration_date.expiration_date <= datetime.date.today():
+                self.set_failed(
+                    "The used API token has expired; please generate a new one and enter it in the connection's settings"
+                )
+                return
+
+            self.report_message(
+                f"API token will expire on {expiration_date.expiration_date.isoformat()}"
+            )
+
+        self._get_collection(dataverse_user, external_state=external_state)
+
+    def _get_user_token_expiration_date_failed(self, exc: Exception) -> None:
+        self.set_failed(
+            f"Unable to get the expiration date for the given API token: {str(exc)}"
+        )
 
     # Collection handling
 
@@ -201,7 +262,7 @@ class DataverseJobExecutor(ConnectorJobExecutor):
             )
         )
 
-        collection_id = dataverse_user.user_identifier.lstrip("@")
+        collection_id = self._get_collection_id(dataverse_user=dataverse_user)
         self._dataverse_client.get_collection(
             collection_id=collection_id,
             callbacks=callbacks,
@@ -213,11 +274,9 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         *,
         external_state: ProjectExternalState,
     ) -> None:
-        if self.is_active:
-            if self._reuse_external_project:
-                self._dataset_update(external_state)
-            else:
-                self._dataset_create(dataverse_user_collection)
+        self._get_allowed_languages(
+            dataverse_user_collection, external_state=external_state
+        )
 
     def _get_collection_failed(
         self,
@@ -235,7 +294,7 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         )
         callbacks.failed(lambda exc: self._create_collection_failed(exc))
 
-        collection_id = dataverse_user.user_identifier.lstrip("@")
+        collection_id = self._get_collection_id(dataverse_user=dataverse_user)
         self._dataverse_client.create_collection(
             collection_name=dataverse_user.user_display_name,
             collection_id=collection_id,
@@ -246,11 +305,76 @@ class DataverseJobExecutor(ConnectorJobExecutor):
     def _create_collection_failed(self, exc: Exception) -> None:
         self.set_failed(f"Could not create a collection: {str(exc)}")
 
+    # -- Language handling
+    def _get_allowed_languages(
+        self,
+        dataverse_user_collection: DataverseCollectionObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        self.report_message("Querying allowed languages...")
+
+        callbacks = DataverseAllowedLanguaguesCallbacks()
+        callbacks.done(
+            lambda data: self._get_allowed_languages_done(
+                dataverse_user_collection, data, external_state=external_state
+            )
+        )
+        callbacks.failed(
+            lambda exc: self._get_allowed_languages_failed(
+                exc, dataverse_user_collection, external_state=external_state
+            )
+        )
+
+        self._dataverse_client.get_allowed_languages(
+            dataverse_user_collection.alias, callbacks=callbacks
+        )
+
+    def _get_allowed_languages_done(
+        self,
+        dataverse_user_collection: DataverseCollectionObject,
+        dataverse_allowed_languages: DataverseAllowedLanguagesObject | None,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        # If any languages are returned, use "en" (English) if it is available, otherwise, use the first match
+        metadata_language: str | None = None
+        if dataverse_allowed_languages is not None:
+            metadata_language = (
+                "en"
+                if "en" in dataverse_allowed_languages.languages
+                else dataverse_allowed_languages.languages[0]
+            )
+
+        if self.is_active:
+            if self._reuse_external_project:
+                self._dataset_update(
+                    external_state, metadata_language=metadata_language
+                )
+            else:
+                self._dataset_create(
+                    dataverse_user_collection, metadata_language=metadata_language
+                )
+
+    def _get_allowed_languages_failed(
+        self,
+        exc: Exception,
+        dataverse_user_collection: DataverseCollectionObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        # Language query errors are ignored
+        self._get_allowed_languages_done(
+            dataverse_user_collection, None, external_state=external_state
+        )
+
     # -- Dataset creation
 
     def _dataset_create(
         self,
         dataverse_user_collection: DataverseCollectionObject,
+        *,
+        metadata_language: str | None,
     ) -> None:
         self.report_message("Creating dataset...")
 
@@ -259,7 +383,10 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         callbacks.failed(lambda exc: self._dataset_create_failed(exc))
 
         self._dataverse_client.create_dataset(
-            dataverse_user_collection.alias, self._job.project, callbacks=callbacks
+            dataverse_user_collection.alias,
+            self._job.project,
+            metadata_language=metadata_language,
+            callbacks=callbacks,
         )
 
     def _dataset_create_done(
@@ -300,6 +427,8 @@ class DataverseJobExecutor(ConnectorJobExecutor):
     def _dataset_update(
         self,
         external_state: ProjectExternalState,
+        *,
+        metadata_language: str | None,
     ) -> None:
         self.report_message("Updating dataset...")
 
@@ -308,7 +437,10 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         callbacks.failed(lambda exc: self._dataset_update_failed(exc))
 
         self._dataverse_client.update_dataset(
-            external_state.external_id, self._job.project, callbacks=callbacks
+            external_state.external_id,
+            self._job.project,
+            metadata_language=metadata_language,
+            callbacks=callbacks,
         )
 
     def _dataset_update_done(
@@ -490,6 +622,14 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         self.set_failed(f"Failed to upload {path}: {str(exc)}")
 
     # Miscellaneous
+
+    def _get_collection_id(
+        self, *, dataverse_user: DataverseUserObject | None = None
+    ) -> str:
+        collection_id = self._collection_id
+        if collection_id == "" and dataverse_user is not None:
+            collection_id = dataverse_user.user_identifier.lstrip("@")
+        return collection_id
 
     def _delete_failed_project(self, dataverse_dataset: DataverseDatasetObject) -> None:
         if not self._reuse_external_project:
