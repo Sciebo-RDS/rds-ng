@@ -6,6 +6,7 @@
 
 - Connector settings can be overridden on a per-tenant basis
 - Extended the Dataverse connector
+- Increased some networking timeouts
 
 ## v1.7.1 - 2026-11-11
 

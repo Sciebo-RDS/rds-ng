@@ -42,7 +42,10 @@ class Client(socketio.Client):
         )
         self._verify_ssl: bool = self._config.value(NetworkSettingIDs.VERIFY_SSL)
 
-        init_args = {"reconnection_delay_max": self._connection_timeout}
+        init_args = {
+            "reconnection_delay_max": self._connection_timeout,
+            "request_timeout": self._connection_timeout,
+        }
         if not self._verify_ssl:
             http_session = requests.Session()
             http_session.verify = False
