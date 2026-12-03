@@ -30,6 +30,7 @@ from .dataverse_callbacks import (
     DataverseGetFileListCallbacks,
     DataverseGetUserCallbacks,
     DataverseQueryCollectionCallbacks,
+    DataverseTokenExpirationCallbacks,
     DataverseUpdateDatasetCallbacks,
     DataverseUploadFileCallbacks,
 )
@@ -42,6 +43,7 @@ from .dataverse_request_data import (
     DataverseFileListObject,
     DataverseFileObject,
     DataverseRequestData,
+    DataverseTokenExpirationObject,
     DataverseUserObject,
 )
 from ..metadata.dataverse_metadata import DataverseMetadataBuilder
@@ -111,6 +113,31 @@ class DataverseClient(RequestsExecutor):
             resp = self.get(session, ["users", ":me"])
 
             return DataverseRequestData.data_from_response(DataverseUserObject, resp)
+
+        self._execute(
+            cb_exec=_execute,
+            cb_done=lambda data: callbacks.invoke_done_callbacks(data),
+            cb_failed=lambda exc: callbacks.invoke_fail_callbacks(exc),
+        )
+
+    def get_token_expiration_date(
+        self,
+        *,
+        callbacks: DataverseTokenExpirationCallbacks = DataverseTokenExpirationCallbacks(),
+    ) -> None:
+        """
+        Gets the expiration date of the user token.
+
+        Args:
+            callbacks: Optional callbacks.
+        """
+
+        def _execute(session: requests.Session) -> DataverseTokenExpirationObject:
+            resp = self.get(session, ["users", "token"])
+
+            return DataverseRequestData.data_from_response(
+                DataverseTokenExpirationObject, resp
+            )
 
         self._execute(
             cb_exec=_execute,

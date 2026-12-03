@@ -10,6 +10,7 @@ from .dataverse_request_data import (
     DataverseDatasetVersionObject,
     DataverseFileListObject,
     DataverseFileObject,
+    DataverseTokenExpirationObject,
     DataverseUserObject,
 )
 
@@ -22,6 +23,17 @@ class DataverseGetUserCallbacks(
 ):
     """
     Callbacks for the get user API call.
+    """
+
+
+class DataverseTokenExpirationCallbacks(
+    ExecutionCallbacks[
+        typing.Callable[[DataverseTokenExpirationObject], None],
+        typing.Callable[[Exception], None],
+    ]
+):
+    """
+    Callbacks for the token expiration API call.
     """
 
 

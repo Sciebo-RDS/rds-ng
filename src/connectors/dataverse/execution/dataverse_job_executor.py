@@ -1,3 +1,4 @@
+import datetime
 import typing
 from http import HTTPStatus
 
@@ -31,6 +32,7 @@ from common.py.integration.resources.transmitters.resources_transmitter_callback
     ResourcesTransmitterPrepareCallbacks,
 )
 from common.py.services.service import Service
+from common.py.utils import debug_print
 from common.py.utils.paths import relativize_path
 from common.py.utils.strings import human_readable_file_size
 
@@ -42,6 +44,7 @@ from ..dataverse.dataverse_callbacks import (
     DataverseGetDatasetCallbacks,
     DataverseGetUserCallbacks,
     DataverseQueryCollectionCallbacks,
+    DataverseTokenExpirationCallbacks,
     DataverseUpdateDatasetCallbacks,
     DataverseUploadFileCallbacks,
 )
@@ -53,6 +56,7 @@ from ..dataverse.dataverse_request_data import (
     DataverseDatasetObject,
     DataverseDatasetVersionObject,
     DataverseFileObject,
+    DataverseTokenExpirationObject,
     DataverseUserObject,
 )
 from ..settings import DataverseSettingIDs
@@ -186,10 +190,55 @@ class DataverseJobExecutor(ConnectorJobExecutor):
     ):
         self.report_message(f"Found user {dataverse_user.user_identifier}")
 
-        self._get_collection(dataverse_user, external_state=external_state)
+        self._get_user_token_expiration_date(
+            dataverse_user, external_state=external_state
+        )
 
     def _get_user_failed(self, exc: Exception) -> None:
-        self.set_failed(f"Unable to find a user for the given API-Token: {str(exc)}")
+        self.set_failed(f"Unable to find a user for the given API token: {str(exc)}")
+
+    def _get_user_token_expiration_date(
+        self,
+        dataverse_user: DataverseUserObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        self.report_message("Getting user token expiration date...")
+
+        callbacks = DataverseTokenExpirationCallbacks()
+        callbacks.done(
+            lambda data: self._get_user_token_expiration_date_done(
+                dataverse_user, data, external_state=external_state
+            )
+        )
+        callbacks.failed(lambda exc: self._get_user_token_expiration_date_failed(exc))
+
+        self._dataverse_client.get_token_expiration_date(callbacks=callbacks)
+
+    def _get_user_token_expiration_date_done(
+        self,
+        dataverse_user: DataverseUserObject,
+        expiration_date: DataverseTokenExpirationObject,
+        *,
+        external_state: ProjectExternalState,
+    ) -> None:
+        if expiration_date.expiration_date is not None:
+            if expiration_date.expiration_date <= datetime.date.today():
+                self.set_failed(
+                    "The used API token has expired; please generate a new one and enter it in the connection's settings"
+                )
+                return
+
+            self.report_message(
+                f"API token will expire on {expiration_date.expiration_date.isoformat()}"
+            )
+
+        self._get_collection(dataverse_user, external_state=external_state)
+
+    def _get_user_token_expiration_date_failed(self, exc: Exception) -> None:
+        self.set_failed(
+            f"Unable to get the expiration date for the given API token: {str(exc)}"
+        )
 
     # Collection handling
 
