@@ -4,6 +4,7 @@ import { Connector } from "@common/data/entities/connector/Connector";
 import { ConnectorInstance } from "@common/data/entities/connector/ConnectorInstance";
 import { Project } from "@common/data/entities/project/Project";
 import { ProjectExporterCapabilities, ProjectExporterDescriptor, type ProjectExporterID } from "@common/data/exporters/ProjectExporterDescriptor.ts";
+import { useComponentStore } from "@common/data/stores/ComponentStore.ts";
 import { ActionState } from "@common/ui/actions/ActionBase";
 import { ActionNotifier } from "@common/ui/actions/notifiers/ActionNotifier";
 import { OverlayNotifier } from "@common/ui/actions/notifiers/OverlayNotifier";
@@ -19,9 +20,15 @@ import { FrontendCommandAction } from "@/ui/actions/FrontendCommandAction";
  */
 export class InitiateProjectJobAction extends FrontendCommandAction<InitiateProjectJobCommand, CommandComposer<InitiateProjectJobCommand>> {
     public prepare(project: Project, connector: Connector, connectorInstance: ConnectorInstance): CommandComposer<InitiateProjectJobCommand> {
-        super.prepareNotifiers(project, connector, connectorInstance);
+        const compStore = useComponentStore();
 
-        this._composer = InitiateProjectJobCommand.build(this.messageBuilder, project.project_id, connectorInstance.instance_id, this.getAutoExports());
+        this._composer = InitiateProjectJobCommand.build(
+            this.messageBuilder,
+            project.project_id,
+            connectorInstance.instance_id,
+            compStore.getHostInstanceID(),
+            this.getAutoExports()
+        );
         return this._composer;
     }
 

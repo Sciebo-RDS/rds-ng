@@ -19,7 +19,9 @@ from common.py.services import Service
 from connectors.base.integration.execution.requests_executor import (
     RequestsExecutor,
 )
-from connectors.dataverse.dataverse.dataverse_callbacks import (
+
+from .dataverse_callbacks import (
+    DataverseAllowedLanguaguesCallbacks,
     DataverseCreateCollectionCallbacks,
     DataverseCreateDatasetCallbacks,
     DataverseDeleteAllFilesCallbacks,
@@ -28,10 +30,12 @@ from connectors.dataverse.dataverse.dataverse_callbacks import (
     DataverseGetFileListCallbacks,
     DataverseGetUserCallbacks,
     DataverseQueryCollectionCallbacks,
+    DataverseTokenExpirationCallbacks,
     DataverseUpdateDatasetCallbacks,
     DataverseUploadFileCallbacks,
 )
-from connectors.dataverse.dataverse.dataverse_request_data import (
+from .dataverse_request_data import (
+    DataverseAllowedLanguagesObject,
     DataverseCollectionObject,
     DataverseCreateDatasetObject,
     DataverseDatasetObject,
@@ -39,9 +43,11 @@ from connectors.dataverse.dataverse.dataverse_request_data import (
     DataverseFileListObject,
     DataverseFileObject,
     DataverseRequestData,
+    DataverseTokenExpirationObject,
     DataverseUserObject,
 )
-from connectors.dataverse.metadata.dataverse_metadata import DataverseMetadataBuilder
+from ..metadata.dataverse_metadata import DataverseMetadataBuilder
+from ...base.tenants import get_tenant_config_value
 
 
 class DataverseClient(RequestsExecutor):
@@ -55,6 +61,7 @@ class DataverseClient(RequestsExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         auth_channel: Channel,
         user_token: UserToken,
         max_attempts: int = 1,
@@ -65,6 +72,7 @@ class DataverseClient(RequestsExecutor):
             comp (BackendComponent): The global component.
             svc (Service): The service used for message sending.
             connector_instance (ConnectorInstanceID): The connector instance ID.
+            host_instance: The host instance ID.
             auth_channel (Channel): Channel to fetch authorization tokens from.
             user_token (UserToken): The user token.
             max_attempts (int, optional): The number of attempts for each operation; cannot be lass than 1. Defaults to 1.
@@ -76,9 +84,14 @@ class DataverseClient(RequestsExecutor):
             comp,
             svc,
             connector_instance=connector_instance,
+            host_instance=host_instance,
             auth_channel=auth_channel,
             user_token=user_token,
-            base_url=comp.data.config.value(ConnectorSettingIDs.TARGET),
+            base_url=get_tenant_config_value(
+                comp.data.config,
+                ConnectorSettingIDs.TARGET,
+                host_instance=host_instance,
+            ),
             max_attempts=max_attempts,
             attempts_delay=attempts_delay,
         )
@@ -100,6 +113,61 @@ class DataverseClient(RequestsExecutor):
             resp = self.get(session, ["users", ":me"])
 
             return DataverseRequestData.data_from_response(DataverseUserObject, resp)
+
+        self._execute(
+            cb_exec=_execute,
+            cb_done=lambda data: callbacks.invoke_done_callbacks(data),
+            cb_failed=lambda exc: callbacks.invoke_fail_callbacks(exc),
+        )
+
+    def get_token_expiration_date(
+        self,
+        *,
+        callbacks: DataverseTokenExpirationCallbacks = DataverseTokenExpirationCallbacks(),
+    ) -> None:
+        """
+        Gets the expiration date of the user token.
+
+        Args:
+            callbacks: Optional callbacks.
+        """
+
+        def _execute(session: requests.Session) -> DataverseTokenExpirationObject:
+            resp = self.get(session, ["users", "token"])
+
+            return DataverseRequestData.data_from_response(
+                DataverseTokenExpirationObject, resp
+            )
+
+        self._execute(
+            cb_exec=_execute,
+            cb_done=lambda data: callbacks.invoke_done_callbacks(data),
+            cb_failed=lambda exc: callbacks.invoke_fail_callbacks(exc),
+        )
+
+    def get_allowed_languages(
+        self,
+        collection_id: str,
+        *,
+        callbacks: DataverseAllowedLanguaguesCallbacks = DataverseAllowedLanguaguesCallbacks(),
+    ) -> None:
+        """
+        Gets a list of all allowed metadata languages.
+        Uses https://guides.dataverse.org/en/6.10/api/native-api.html#list-the-allowed-metadata-languages-of-a-dataverse-collection
+
+        Args:
+            collection_id (str): The ID of the collection to be queried.
+            callbacks: Callbacks.
+        """
+
+        def _execute(session: requests.Session) -> DataverseAllowedLanguaguesCallbacks:
+            resp = self.get(
+                session, ["dataverses", collection_id, "allowedMetadataLanguages"]
+            )
+
+            return DataverseRequestData.data_from_response(
+                DataverseAllowedLanguagesObject, resp
+            )
 
         self._execute(
             cb_exec=_execute,
@@ -147,7 +215,6 @@ class DataverseClient(RequestsExecutor):
         Uses https://guides.dataverse.org/en/latest/api/native-api.html#create-a-dataverse-collection
 
         Args:
-            collection_parent (str): The parent collection for the new collection. E.g. root.
             collection_name (str): The display name for the new collection.
             collection_id (str): The ID (also called alias) for the new collection.
             collection_contact: The contact email address for the new collection.
@@ -205,6 +272,7 @@ class DataverseClient(RequestsExecutor):
         user_collection_alias: str,
         project: Project,
         *,
+        metadata_language: str | None,
         callbacks: DataverseCreateDatasetCallbacks,
     ):
         """
@@ -214,6 +282,7 @@ class DataverseClient(RequestsExecutor):
         Args:
             user_collection_alias (str): The collection alias.
             project: The originating project.
+            metadata_language: The metadata language for the dataset.
             callbacks (DataverseCreateDatasetCallbacks): Optional request callbacks.
         """
 
@@ -221,7 +290,9 @@ class DataverseClient(RequestsExecutor):
             resp = self.post(
                 session,
                 ["dataverses", user_collection_alias, "datasets"],
-                json=self._get_project_metadata(project),
+                json=self._get_project_metadata(
+                    project, metadata_language=metadata_language
+                ),
             )
 
             return DataverseRequestData.data_from_response(
@@ -239,6 +310,7 @@ class DataverseClient(RequestsExecutor):
         dataverse_dataset_id: str,
         project: Project,
         *,
+        metadata_language: str | None,
         callbacks: DataverseUpdateDatasetCallbacks = DataverseUpdateDatasetCallbacks(),
     ) -> None:
         """
@@ -248,6 +320,7 @@ class DataverseClient(RequestsExecutor):
         Args:
             dataverse_dataset_id (str): The persistent id (DOI) of the dataset project.
             project (Project): The rds project.
+            metadata_language: The metadata language for the dataset.
             callbacks (DataverseUpdateDatasetCallbacks): Optional request callbacks.
         """
 
@@ -255,7 +328,9 @@ class DataverseClient(RequestsExecutor):
             resp = self.put(
                 session,
                 ["datasets", dataverse_dataset_id, "versions", ":draft"],
-                json=self._get_project_metadata(project).get("datasetVersion"),
+                json=self._get_project_metadata(
+                    project, metadata_language=metadata_language
+                ).get("datasetVersion"),
             )
 
             return DataverseRequestData.data_from_response(
@@ -452,7 +527,9 @@ class DataverseClient(RequestsExecutor):
                 }
             )
 
-    def _get_project_metadata(self, project: Project) -> dict:
+    def _get_project_metadata(
+        self, project: Project, *, metadata_language: str | None
+    ) -> dict:
         project_metadata = project.features.project_metadata.metadata
         shared_objects = project.features.shared_objects
 
@@ -467,7 +544,7 @@ class DataverseClient(RequestsExecutor):
             .build()
         )
 
-        return {
+        project_metadata = {
             "datasetVersion": {
                 "license": dataclasses.asdict(metadata.rights),
                 "metadataBlocks": {
@@ -550,6 +627,10 @@ class DataverseClient(RequestsExecutor):
                 },
             }
         }
+        if metadata_language is not None:
+            project_metadata["metadataLanguage"] = metadata_language
+
+        return project_metadata
 
     def _get_file_metadata(self, path: str) -> dict:
         return dict(

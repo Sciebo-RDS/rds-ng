@@ -33,6 +33,7 @@ class Session:
 
         self._user_token: UserToken | None = None
         self._user_origin: UnitID | None = None
+        self._user_host: str | None = None
 
         self._broker_token: ResourcesBrokerToken | None = None
 
@@ -43,13 +44,16 @@ class Session:
 
         self._lock = threading.RLock()
 
-    def authenticate(self, user_token: UserToken, user_origin: UnitID) -> bool:
+    def authenticate(
+        self, user_token: UserToken, user_origin: UnitID, host_instance: str
+    ) -> bool:
         """
         Assigns a user token to this session.
 
         Args:
             user_token: The user token.
             user_origin: The origin of the user.
+            host_instance: The user's host instance ID.
         """
         with self._lock:
             if user_token.user_id == "":
@@ -57,6 +61,7 @@ class Session:
 
             self._user_token = user_token
             self._user_origin = user_origin
+            self._user_host = host_instance
             return True
 
     def __getitem__(self, key: str) -> typing.Any:
@@ -137,6 +142,14 @@ class Session:
         """
         with self._lock:
             return self._user_origin
+
+    @property
+    def user_host(self) -> str | None:
+        """
+        The host instance ID of the currently authenticated user, if any.
+        """
+        with self._lock:
+            return self._user_host
 
     @property
     def user_data(self) -> UserSessionData:

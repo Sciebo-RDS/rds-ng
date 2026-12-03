@@ -19,6 +19,7 @@ from common.py.services import Service
 
 from ..data.entities.connector import ConnectorJob
 from ..data.types import ProjectExternalStateCallbacks
+from ...base.tenants import get_tenant_config_value
 
 
 class ConnectorJobExecutor(abc.ABC):
@@ -65,9 +66,15 @@ class ConnectorJobExecutor(abc.ABC):
             tunnel_type=tunnel_type,
             user_token=self._job.user_token,
             broker_token=self._job.broker_token,
-            max_attempts=comp.data.config.value(TransmissionSettingIDs.MAX_ATTEMPTS),
-            attempts_delay=comp.data.config.value(
-                TransmissionSettingIDs.ATTEMPTS_DELAY
+            max_attempts=get_tenant_config_value(
+                comp.data.config,
+                TransmissionSettingIDs.MAX_ATTEMPTS,
+                host_instance=job.host_instance,
+            ),
+            attempts_delay=get_tenant_config_value(
+                comp.data.config,
+                TransmissionSettingIDs.ATTEMPTS_DELAY,
+                host_instance=job.host_instance,
             ),
         )
 

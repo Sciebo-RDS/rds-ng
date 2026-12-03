@@ -17,6 +17,8 @@ from common.py.integration.execution import AuthorizedExecutor
 from common.py.services import Service
 from common.py.settings import NetworkSettingIDs
 
+from ...tenants import get_tenant_config_value
+
 
 @dataclass(frozen=True, kw_only=True)
 class RequestsExecutorOptions:
@@ -44,6 +46,7 @@ class RequestsExecutor(AuthorizedExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         auth_channel: Channel,
         user_token: UserToken,
         base_url: str,
@@ -56,6 +59,7 @@ class RequestsExecutor(AuthorizedExecutor):
             comp: The global component.
             svc: The service used for message sending.
             connector_instance: The connector instance ID.
+            host_instance: The host instance ID.
             auth_channel: Channel to fetch authorization tokens from.
             user_token: The user token.
             base_url: The base URL for all requests.
@@ -78,11 +82,14 @@ class RequestsExecutor(AuthorizedExecutor):
             attempts_delay=attempts_delay,
         )
 
+        self._host_instance = host_instance
         self._base_url = base_url.rstrip("/")
         self._requests_options = requests_options
 
-        self._request_timeout = comp.data.config.value(
-            NetworkSettingIDs.EXTERNAL_REQUESTS_TIMEOUT
+        self._request_timeout = get_tenant_config_value(
+            comp.data.config,
+            NetworkSettingIDs.EXTERNAL_REQUESTS_TIMEOUT,
+            host_instance=self._host_instance,
         )
 
     def get(
@@ -247,7 +254,11 @@ class RequestsExecutor(AuthorizedExecutor):
     ) -> requests.Session:
         session = requests.Session()
 
-        session.verify = self._component.data.config.value(NetworkSettingIDs.VERIFY_SSL)
+        session.verify = get_tenant_config_value(
+            self._component.data.config,
+            NetworkSettingIDs.VERIFY_SSL,
+            host_instance=self._host_instance,
+        )
         session.headers.update(
             {
                 "Accept": "*/*",

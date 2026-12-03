@@ -96,6 +96,7 @@ def send_project_external_states(
                     ctx.message_builder,
                     project=project,
                     connector_instance=connector_instance.instance_id,
+                    host_instance=ctx.session.user_host,
                     user_token=ctx.session.user_token,
                 ).emit(Channel.direct(connector.connector_address))
 

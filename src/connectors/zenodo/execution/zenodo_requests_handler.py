@@ -16,6 +16,7 @@ class ZenodoRequestsHandler(ConnectorRequestsHandler):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,
@@ -33,6 +34,7 @@ class ZenodoRequestsHandler(ConnectorRequestsHandler):
         if (
             client := self._create_client(
                 connector_instance=connector_instance,
+                host_instance=host_instance,
                 user_token=user_token,
             )
         ) is not None:
@@ -48,12 +50,14 @@ class ZenodoRequestsHandler(ConnectorRequestsHandler):
         self,
         *,
         connector_instance: ConnectorInstanceID,
+        host_instance: str,
         user_token: UserToken,
     ) -> ZenodoClient:
         return ZenodoClient(
             self._comp,
             self._service,
             connector_instance=connector_instance,
+            host_instance=host_instance,
             auth_channel=self._auth_channel,
             user_token=user_token,
         )

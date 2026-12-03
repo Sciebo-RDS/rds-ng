@@ -77,7 +77,7 @@ class Configuration:
             self._unfold_dict_item(key.split(), values, value)
             self._defaults = always_merger.merge(self._defaults, values)
 
-    def value(self, key: SettingID) -> typing.Any:
+    def value(self, key: SettingID, *, pre_category: str | None = None) -> typing.Any:
         """
         Gets the value of a setting.
 
@@ -86,6 +86,7 @@ class Configuration:
 
         Args:
             key: The identifier of the setting.
+            pre_category: An optional additional category prepended to the key; if the value isn't found there, the key itself is tried.
 
         Returns:
             The value of the setting.
@@ -94,9 +95,11 @@ class Configuration:
             KeyError: The setting identifier was not found in the defaults.
         """
         default = self._traverse_dict(key.split(), self._defaults)
-        return self._value(key, default)
+        return self._value(key, default, pre_category=pre_category)
 
-    def value_with_default(self, key: SettingID, default: typing.Any) -> typing.Any:
+    def value_with_default(
+        self, key: SettingID, default: typing.Any, *, pre_category: str | None = None
+    ) -> typing.Any:
         """
         Gets the value of a setting.
 
@@ -105,23 +108,40 @@ class Configuration:
         Args:
             key: The identifier of the setting.
             default: The default fallback value.
+            pre_category: An optional additional category prepended to the key; if the value isn't found there, the key itself is tried.
 
         Returns:
             The value of the setting.
         """
-        return self._value(key, default)
+        return self._value(key, default, pre_category=pre_category)
 
-    def _value(self, key: SettingID, default: typing.Any) -> typing.Any:
+    def _value(
+        self, key: SettingID, default: typing.Any, *, pre_category: str | None = None
+    ) -> typing.Any:
+        def _get_value(setting_id: SettingID) -> typing.Any:
+            try:
+                from .. import get_env_value
+
+                return get_env_value(
+                    setting_id.env_name(self._env_prefix), type(default)
+                )
+            except:  # pylint: disable=bare-except
+                return self._traverse_dict(setting_id.split(), self._settings)
+
+        if (
+            full_key := (
+                SettingID(category=f"{pre_category}.{key.category}", name=key.name)
+                if pre_category
+                else None
+            )
+        ) is not None:
+            try:
+                return _get_value(full_key)
+            except:  # pylint: disable=bare-except
+                pass
+
         try:
-            from .. import get_env_value
-
-            env_key = key.env_name(self._env_prefix)
-            return get_env_value(env_key, type(default))
-        except:  # pylint: disable=bare-except
-            pass
-
-        try:
-            return self._traverse_dict(key.split(), self._settings)
+            return _get_value(key)
         except:  # pylint: disable=bare-except
             return default
 

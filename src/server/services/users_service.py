@@ -45,7 +45,7 @@ def create_users_service(comp: ServerComponent) -> Service:
         msg: AuthenticateUserCommand, ctx: ServerServiceContext
     ) -> None:
         success = ctx.session_manager[msg.origin].authenticate(
-            msg.user_token, msg.origin
+            msg.user_token, msg.origin, msg.host_id
         )
         auth_state = AuthorizationState.NOT_AUTHORIZED
 

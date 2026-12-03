@@ -64,6 +64,7 @@ def create_projects_service(comp: BackendComponent) -> Service:
                 ctx.requests_handler(comp, svc).query_external_project_state(
                     msg.project,
                     msg.connector_instance,
+                    msg.host_instance,
                     msg.user_token,
                     external_state=last_external_state,
                     callbacks=callbacks,

@@ -1,3 +1,5 @@
+import datetime
+import re
 import typing
 
 from common.py.utils import ExtendedDictionary, RequestData
@@ -128,6 +130,33 @@ class DataverseUserObject(DataverseObject):
         The persistent user id of the user
         """
         return self.value(self._get_data_path("persistentUserId"))
+
+
+class DataverseTokenExpirationObject(DataverseObject):
+    """
+    Dataverse token expiration object.
+    """
+
+    @property
+    def expiration_date(self) -> datetime.date | None:
+        # We have to extract the date from a message string
+        try:
+            msg = self.value(self._get_data_path("message"))
+            matches = re.match(r"Token .* expires on (\d{4}-\d{2}-\d{2}).*", msg)
+            date = matches.group(1)
+            return datetime.date.fromisoformat(date)
+        except:  # pylint: disable=bare-except
+            return None
+
+
+class DataverseAllowedLanguagesObject(DataverseObject):
+    """
+    Dataverse allowed languages object.
+    """
+
+    @property
+    def languages(self) -> list:
+        return [locale["locale"] for locale in self.value("data")]
 
 
 class DataverseCollectionObject(DataverseObject):

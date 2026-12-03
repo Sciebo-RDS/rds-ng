@@ -1,5 +1,12 @@
 # RDS-NG - Changelog
 
+## v1.8.0 - 2026-12-03
+
+### Improvements
+
+- Connector settings can be overridden on a per-tenant basis
+- Extended the Dataverse connector
+
 ## v1.7.1 - 2026-11-11
 
 ### Fixes

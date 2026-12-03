@@ -1,13 +1,16 @@
 import typing
 
 from common.py.utils.func import ExecutionCallbacks
+
 from .dataverse_request_data import (
+    DataverseAllowedLanguagesObject,
     DataverseCollectionObject,
     DataverseCreateDatasetObject,
     DataverseDatasetObject,
     DataverseDatasetVersionObject,
     DataverseFileListObject,
     DataverseFileObject,
+    DataverseTokenExpirationObject,
     DataverseUserObject,
 )
 
@@ -20,6 +23,28 @@ class DataverseGetUserCallbacks(
 ):
     """
     Callbacks for the get user API call.
+    """
+
+
+class DataverseTokenExpirationCallbacks(
+    ExecutionCallbacks[
+        typing.Callable[[DataverseTokenExpirationObject], None],
+        typing.Callable[[Exception], None],
+    ]
+):
+    """
+    Callbacks for the token expiration API call.
+    """
+
+
+class DataverseAllowedLanguaguesCallbacks(
+    ExecutionCallbacks[
+        typing.Callable[[DataverseAllowedLanguagesObject], None],
+        typing.Callable[[Exception], None],
+    ]
+):
+    """
+    Callbacks for the allowed metadata languages API call.
     """
 
 
