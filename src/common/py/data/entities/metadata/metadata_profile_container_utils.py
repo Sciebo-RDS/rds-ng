@@ -16,7 +16,7 @@ def filter_containers(
     *,
     category: str,
     roles: typing.List[MetadataProfileContainer.Role],
-    enabled_profiles: typing.List[ProfileID],
+    enabled_profiles: typing.List[ProfileID] | None,
     owner: str | None = None,
 ) -> MetadataProfileContainerList:
     """
@@ -26,7 +26,7 @@ def filter_containers(
         containers: The list of containers.
         category: The category to match.
         roles: The roles to match.
-        enabled_profiles: A list of user-enabled optional profiles.
+        enabled_profiles: A list of user-enabled optional profiles; if None, all profiles will be used.
         owner: An optional owner of the profile.
 
     Returns:
@@ -34,7 +34,10 @@ def filter_containers(
     """
 
     def _is_container_selected(cntnr: MetadataProfileContainer) -> bool:
-        if cntnr.role == MetadataProfileContainer.Role.DEFAULT:
+        if (
+            cntnr.role == MetadataProfileContainer.Role.DEFAULT
+            or enabled_profiles is None
+        ):
             return True
         elif cntnr.role == MetadataProfileContainer.Role.OPTIONAL:
             for profile_id in enabled_profiles:
