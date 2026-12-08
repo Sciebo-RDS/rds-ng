@@ -1,5 +1,4 @@
 import { ListConnectorsReply } from "@common/api/connector/ConnectorCommands";
-import { ConnectorsListEvent } from "@common/api/connector/ConnectorEvents";
 import { Connector } from "@common/data/entities/connector/Connector";
 import { useColorsStore } from "@common/data/stores/ColorsStore";
 import { Service } from "@common/services/Service";
@@ -37,15 +36,6 @@ export default function (comp: FrontendComponent): Service {
                 } else {
                     ctx.logger.error("Unable to retrieve the connectors list", "connectors", { reason: msg.message });
                 }
-            });
-
-            svc.messageHandler(ConnectorsListEvent, (msg: ConnectorsListEvent, ctx: FrontendServiceContext) => {
-                ctx.logger.debug("Connectors list update received", "connectors", { connectors: msg.connectors.map(printableConnector) });
-
-                // @ts-ignore
-                ctx.connectorsStore.connectors = msg.connectors;
-
-                colorsStore.populateFromConnectorsList(msg.connectors);
             });
         },
         FrontendServiceContext
