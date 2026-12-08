@@ -17,6 +17,7 @@ def filter_containers(
     category: str,
     roles: typing.List[MetadataProfileContainer.Role],
     enabled_profiles: typing.List[ProfileID],
+    owner: str | None = None,
 ) -> MetadataProfileContainerList:
     """
     Gets all containers from a list matching the specified category and role.
@@ -26,16 +27,33 @@ def filter_containers(
         category: The category to match.
         roles: The roles to match.
         enabled_profiles: A list of user-enabled optional profiles.
+        owner: An optional owner of the profile.
 
     Returns:
         List of all matching containers.
     """
 
+    def _is_container_selected(cntnr: MetadataProfileContainer) -> bool:
+        if cntnr.role == MetadataProfileContainer.Role.DEFAULT:
+            return True
+        elif cntnr.role == MetadataProfileContainer.Role.OPTIONAL:
+            for profile_id in enabled_profiles:
+                if (
+                    profile_id[0] == cntnr.profile.metadata.id[0]
+                    and profile_id[1] == cntnr.profile.metadata.id[1]
+                ):
+                    return True
+
+        return False
+
     filtered_containers: MetadataProfileContainerList = []
     for container in containers:
         if container.category == category and container.role in roles:
-            if is_container_selected(container, enabled_profiles=enabled_profiles):
-                filtered_containers.append(container)
+            if _is_container_selected(container):
+                if container.owner is None or (
+                    owner is not None and owner.casefold() == container.owner.casefold()
+                ):
+                    filtered_containers.append(container)
     return filtered_containers
 
 
@@ -108,26 +126,3 @@ def containers_from_folder(
                 _read_role_folder(category_item.name, category_item)
 
     return containers
-
-
-def is_container_selected(
-    container: MetadataProfileContainer, *, enabled_profiles: typing.List[ProfileID]
-) -> bool:
-    """
-    Checks whether a profile (container) is selected - either since it is a default one or the user has enabled it.
-
-    Args:
-        container: The container to check.
-        enabled_profiles: All user-enabled profiles.
-    """
-    if container.role == MetadataProfileContainer.Role.DEFAULT:
-        return True
-    elif container.role == MetadataProfileContainer.Role.OPTIONAL:
-        for profile_id in enabled_profiles:
-            if (
-                profile_id[0] == container.profile.metadata.id[0]
-                and profile_id[1] == container.profile.metadata.id[1]
-            ):
-                return True
-
-    return False
