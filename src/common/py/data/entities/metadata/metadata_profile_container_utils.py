@@ -1,10 +1,10 @@
 import json
 import pathlib
+import re
 import typing
 from pathlib import PosixPath
 
 from ..properties import ProfileID, PropertyProfile
-
 from .metadata_profile_container import (
     MetadataProfileContainer,
     MetadataProfileContainerList,
@@ -103,7 +103,8 @@ def containers_from_folder(
     """
     Loads all profiles from the specified folder. The files are separated into distinct folders that
     represent the various profile categories. Within each category folder, subfolders represent the
-    profile roles, and each role folder can hold an arbitrary number of profiles.
+    profile roles, and each role folder can hold an arbitrary number of profiles. Furthermore,
+    ownership can be applied by appending the owner's ID with a . to the filename (e.g., metadata.owner.json).
 
     Args:
         folder: The folder to load.
@@ -114,6 +115,14 @@ def containers_from_folder(
     """
 
     containers: MetadataProfileContainerList = []
+
+    def _extract_owner(profile_file: PosixPath) -> str | None:
+        try:
+            matches = re.match(r".*\.(.*).json", profile_file.name, re.IGNORECASE)
+            owner = matches.group(1)
+            return owner
+        except:  # pylint: disable=bare-except
+            return None
 
     def _read_role_folder(category: str, path: PosixPath) -> None:
         for role_item in path.iterdir():
@@ -140,6 +149,7 @@ def containers_from_folder(
                                         role=typing.cast(
                                             MetadataProfileContainer.Role, role
                                         ),
+                                        owner=_extract_owner(profile_file),
                                         profile=profile,
                                     )
                                 )
