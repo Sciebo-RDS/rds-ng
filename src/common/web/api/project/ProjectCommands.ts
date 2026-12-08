@@ -10,6 +10,7 @@ import { type RecordID } from "../../data/entities/project/logbook/ProjectLogboo
 import { ProjectLogbookType } from "../../data/entities/project/logbook/ProjectLogbookType";
 import { Project, type ProjectID } from "../../data/entities/project/Project";
 import { ProjectOptions } from "../../data/entities/project/ProjectOptions";
+import { ProjectSearchResult } from "../../data/entities/project/ProjectSearchResult";
 
 /**
  * Command to fetch all projects of the current user. Requires a ``ListProjectsReply`` reply.
@@ -258,5 +259,53 @@ export class DeleteProjectReply extends CommandReply {
         message: string = "",
     ): CommandReplyComposer<DeleteProjectReply> {
         return messageBuilder.buildCommandReply(DeleteProjectReply, cmd, success, message, { project_id: cmd.project_id });
+    }
+}
+
+/**
+ * Command to search for projects across all users of the current host.
+ * Only publicly visible projects (``is_public`` option) are returned, along with all of the current user's own projects.
+ * Requires a ``SearchProjectsReply`` reply.
+ *
+ * @param query - The search query string.
+ */
+@Message.define("command/project/search")
+export class SearchProjectsCommand extends Command {
+    public readonly query: string = "";
+
+    /**
+     * Helper function to easily build this message.
+     */
+    public static build(messageBuilder: MessageBuilder, query: string, chain: Message | null = null): CommandComposer<SearchProjectsCommand> {
+        return messageBuilder.buildCommand(SearchProjectsCommand, { query: query }, chain);
+    }
+}
+
+/**
+ * Reply to ``SearchProjectsCommand``.
+ *
+ * @param query - The search query string that was used.
+ * @param results - The search results.
+ */
+@Message.define("command/project/search/reply")
+export class SearchProjectsReply extends CommandReply {
+    public readonly query: string = "";
+
+    // @ts-ignore
+    @Type(() => ProjectSearchResult)
+    public readonly results: ProjectSearchResult[] = [];
+
+    /**
+     * Helper function to easily build this message.
+     */
+    public static build(
+        messageBuilder: MessageBuilder,
+        cmd: SearchProjectsCommand,
+        results: ProjectSearchResult[],
+        query: string = "",
+        success: boolean = true,
+        message: string = "",
+    ): CommandReplyComposer<SearchProjectsReply> {
+        return messageBuilder.buildCommandReply(SearchProjectsReply, cmd, success, message, { query: query, results: results });
     }
 }

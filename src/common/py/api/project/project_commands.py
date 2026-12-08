@@ -14,6 +14,7 @@ from ...core.messaging.composers import (
 from ...data.entities.project import (
     Project,
     ProjectID,
+    ProjectSearchResult,
 )
 from ...data.entities.project.logbook import RecordID, ProjectLogbookType
 
@@ -333,4 +334,69 @@ class DeleteProjectReply(CommandReply):
         """
         return message_builder.build_command_reply(
             DeleteProjectReply, cmd, success, message, project_id=project_id
+        )
+
+
+@Message.define("command/project/search")
+class SearchProjectsCommand(Command):
+    """
+    Command to search for projects across all users of the current host.
+
+    Only projects that are publicly visible (i.e., have the ``is_public`` option
+    set) will be returned, along with all of the current user's own projects.
+
+    Args:
+        query: The search query string.
+
+    Notes:
+        Requires a ``SearchProjectsReply`` reply.
+    """
+
+    query: str
+
+    @staticmethod
+    def build(
+        message_builder: MessageBuilder,
+        *,
+        query: str,
+        chain: Message | None = None,
+    ) -> CommandComposer:
+        """
+        Helper function to easily build this message.
+        """
+        return message_builder.build_command(
+            SearchProjectsCommand,
+            chain,
+            query=query,
+        )
+
+
+@Message.define("command/project/search/reply")
+class SearchProjectsReply(CommandReply):
+    """
+    Reply to ``SearchProjectsCommand``.
+
+    Args:
+        query: The search query string that was used.
+        results: List of all search results.
+    """
+
+    query: str = ""
+    results: typing.List[ProjectSearchResult] = dataclasses.field(default_factory=list)
+
+    @staticmethod
+    def build(
+        message_builder: MessageBuilder,
+        cmd: SearchProjectsCommand,
+        *,
+        results: typing.List[ProjectSearchResult],
+        query: str = "",
+        success: bool = True,
+        message: str = "",
+    ) -> CommandReplyComposer:
+        """
+        Helper function to easily build this message.
+        """
+        return message_builder.build_command_reply(
+            SearchProjectsReply, cmd, success, message, query=query, results=results
         )

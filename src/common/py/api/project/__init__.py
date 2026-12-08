@@ -7,6 +7,8 @@ from .project_commands import (
     ListProjectsReply,
     MarkProjectLogbookSeenCommand,
     MarkProjectLogbookSeenReply,
+    SearchProjectsCommand,
+    SearchProjectsReply,
     UpdateProjectCommand,
     UpdateProjectReply,
 )

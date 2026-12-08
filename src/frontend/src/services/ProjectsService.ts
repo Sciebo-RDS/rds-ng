@@ -1,4 +1,4 @@
-import { CreateProjectReply, DeleteProjectReply, ListProjectsReply, UpdateProjectReply } from "@common/api/project/ProjectCommands";
+import { CreateProjectReply, DeleteProjectReply, ListProjectsReply, SearchProjectsReply, UpdateProjectReply } from "@common/api/project/ProjectCommands";
 import { ProjectExternalStateEvent, ProjectLogbookEvent, ProjectsListEvent } from "@common/api/project/ProjectEvents";
 import { Service } from "@common/services/Service";
 
@@ -34,6 +34,18 @@ export default function (comp: FrontendComponent): Service {
                 ctx.projectsStore.resetPendingDeletions();
                 // @ts-ignore
                 ctx.projectsStore.projects = msg.projects;
+            });
+
+            svc.messageHandler(SearchProjectsReply, (msg: SearchProjectsReply, ctx: FrontendServiceContext) => {
+                if (msg.success) {
+                    ctx.logger.debug("Search results received", "projects", { results: JSON.stringify(msg.results) });
+
+                    ctx.projectsStore.setSearchResults(msg.query, msg.results);
+                } else {
+                    ctx.logger.error("Unable to search projects", "projects", { reason: msg.message });
+
+                    ctx.projectsStore.setSearchResults(msg.query, []);
+                }
             });
 
             svc.messageHandler(ProjectLogbookEvent, (msg: ProjectLogbookEvent, ctx: FrontendServiceContext) => {

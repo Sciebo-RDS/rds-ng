@@ -8,7 +8,7 @@ import { FrontendComponent } from "@/component/FrontendComponent.ts";
 import { useUserStore } from "@/data/stores/UserStore.ts";
 
 import NewProject from "@/ui/content/main/projectslist/NewProject.vue";
-import ProjectsListbox from "@/ui/content/main/projectslist/ProjectsListbox.vue";
+import ProjectSearch from "@/ui/content/main/projectslist/ProjectSearch.vue";
 import { useUserTools } from "@/ui/tools/user/UserTools.ts";
 
 const comp = FrontendComponent.inject();
@@ -40,7 +40,7 @@ const { userSettings } = storeToRefs(userStore);
         </Card>
         <span class="h-0" v-else />
 
-        <ProjectsListbox />
+        <ProjectSearch />
         <NewProject />
     </div>
 </template>
