@@ -14,20 +14,20 @@ from .metadata_profile_container import (
 def filter_containers(
     containers: MetadataProfileContainerList,
     *,
-    category: str,
-    roles: typing.List[MetadataProfileContainer.Role],
-    enabled_profiles: typing.List[ProfileID] | None,
+    category: str | None = None,
+    roles: typing.List[MetadataProfileContainer.Role] | None = None,
     owner: str | None = None,
+    enabled_profiles: typing.List[ProfileID] | None = None,
 ) -> MetadataProfileContainerList:
     """
     Gets all containers from a list matching the specified category and role.
 
     Args:
         containers: The list of containers.
-        category: The category to match.
-        roles: The roles to match.
-        enabled_profiles: A list of user-enabled optional profiles; if None, all profiles will be used.
+        category: The category to match; if None, all profiles will match.
+        roles: The roles to match; if None, all profiles will match.
         owner: An optional owner of the profile.
+        enabled_profiles: A list of user-enabled optional profiles; if None, all profiles will match.
 
     Returns:
         List of all matching containers.
@@ -51,7 +51,9 @@ def filter_containers(
 
     filtered_containers: MetadataProfileContainerList = []
     for container in containers:
-        if container.category == category and container.role in roles:
+        if (category is None or container.category == category) and (
+            roles is None or container.role in roles
+        ):
             if _is_container_selected(container):
                 if container.owner is None or (
                     owner is not None and owner.casefold() == container.owner.casefold()

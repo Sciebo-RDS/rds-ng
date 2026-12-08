@@ -45,10 +45,6 @@ class ProjectJobVerifier(Verifier):
         profiles = filter_containers(
             ServerComponent.instance().server_data.profile_containers,
             category=ProjectMetadataFeature.feature_id,
-            roles=[
-                MetadataProfileContainer.Role.DEFAULT,
-                MetadataProfileContainer.Role.OPTIONAL,
-            ],
             enabled_profiles=self._project.features.project_metadata.enabled_metadata_profiles,
         )
 

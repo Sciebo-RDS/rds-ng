@@ -181,10 +181,6 @@ def with_context(func: Callable) -> Callable:
         filtered_containers = filter_containers(
             profile_containers,
             category=ProjectMetadataFeature.feature_id,
-            roles=[
-                MetadataProfileContainer.Role.DEFAULT,
-                MetadataProfileContainer.Role.OPTIONAL,
-            ],
             enabled_profiles=kwargs[
                 "project"
             ].features.project_metadata.enabled_metadata_profiles,

@@ -68,10 +68,6 @@ class PDFExporter(ProjectExporter):
         containers = filter_containers(
             ServerComponent.instance().server_data.profile_containers,
             category=DataManagementPlanFeature.feature_id,
-            roles=[
-                MetadataProfileContainer.Role.DEFAULT,
-                MetadataProfileContainer.Role.OPTIONAL,
-            ],
             enabled_profiles=project.features.dmp.enabled_metadata_profiles,
         )
 
