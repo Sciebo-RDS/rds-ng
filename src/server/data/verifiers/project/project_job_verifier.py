@@ -1,6 +1,6 @@
 from common.py.data.entities.connector import Connector
 from common.py.data.entities.metadata import (
-    filter_containers_ex,
+    filter_containers,
     MetadataProfileContainer,
 )
 from common.py.data.entities.project import Project, ProjectJob
@@ -42,7 +42,7 @@ class ProjectJobVerifier(Verifier):
         from ....component import ServerComponent
 
         # Verify all global metadata profiles
-        profiles = filter_containers_ex(
+        profiles = filter_containers(
             ServerComponent.instance().server_data.profile_containers,
             category=ProjectMetadataFeature.feature_id,
             roles=[

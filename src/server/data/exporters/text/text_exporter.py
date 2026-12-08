@@ -1,5 +1,5 @@
 from common.py.data.entities.metadata import (
-    filter_containers_ex,
+    filter_containers,
     MetadataProfileContainer,
 )
 from common.py.data.entities.project import Project
@@ -65,7 +65,7 @@ ${value_line}
         from .. import render_exporter_template
         from ....component import ServerComponent
 
-        containers = filter_containers_ex(
+        containers = filter_containers(
             ServerComponent.instance().server_data.profile_containers,
             category=DataManagementPlanFeature.feature_id,
             roles=[
