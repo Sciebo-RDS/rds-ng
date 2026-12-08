@@ -92,6 +92,8 @@ class Project:
             default_factory=list
         )
 
+        is_public: bool = False
+
         ui: UIOptions = field(default_factory=dict)
 
     @dataclass_json

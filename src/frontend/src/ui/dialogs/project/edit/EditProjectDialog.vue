@@ -279,6 +279,18 @@ function onDataPathNodeExpand(path: string): void {
                             </IftaLabel>
                             <small>The description of the project.</small>
                         </span>
+
+                        <span class="r-form-field mt-5 flex align-items-center">
+                            <ToggleSwitch
+                                v-model="dialogData.userData.options.is_public"
+                                inputId="isPublic"
+                                class="self-center"
+                            />
+                            <label for="isPublic" class="pl-1.5">Make this project findable in the Bridgit search</label>
+                        </span>
+                        <small class="mt-1 block">
+                            If enabled, the project's metadata can be found by other users of this instance in the Bridgit search.
+                        </small>
                     </Fieldset>
                 </StepPanel>
 

@@ -82,6 +82,7 @@ def register_projects_tables(metadata: MetaData, reg: registry) -> ProjectsTable
             "opt__active_connector_instances",
             ArrayType[ConnectorInstanceID](value_read=uuid.UUID),
         ),
+        Column("opt__is_public", Boolean, default=False),
         Column("opt__ui", JSONEncodedDataType),
     )
 
@@ -209,6 +210,7 @@ def register_projects_tables(metadata: MetaData, reg: registry) -> ProjectsTable
                 table_projects.c.opt__optional_features,
                 table_projects.c.opt__use_all_connector_instances,
                 table_projects.c.opt__active_connector_instances,
+                table_projects.c.opt__is_public,
                 table_projects.c.opt__ui,
             ),
             "logbook": relationship(

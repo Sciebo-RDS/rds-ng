@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 
 import { Project, type ProjectID } from "@common/data/entities/project/Project";
+import { ProjectSearchResult } from "@common/data/entities/project/ProjectSearchResult";
 
 import { ProjectVolatileStates } from "@/data/entities/project/ProjectVolatileStates.ts";
 
@@ -17,6 +18,9 @@ export const useProjectsStore = defineStore("projectsStore", () => {
     const pendingDeletions = ref<ProjectID[]>([]);
 
     const volatileStates = ref(new ProjectVolatileStates());
+
+    const searchQuery = ref<string>("");
+    const searchResults = ref<ProjectSearchResult[]>([]);
 
     function resolveActiveProject(): Project | undefined {
         if (activeProject) {
@@ -42,6 +46,16 @@ export const useProjectsStore = defineStore("projectsStore", () => {
         pendingDeletions.value = pendingDeletions.value.filter((elem) => elem != projectID);
     }
 
+    function setSearchResults(query: string, results: ProjectSearchResult[]): void {
+        searchQuery.value = query;
+        searchResults.value = results;
+    }
+
+    function clearSearch(): void {
+        searchQuery.value = "";
+        searchResults.value = [] as ProjectSearchResult[];
+    }
+
     function reset(): void {
         projects.value = [] as Project[];
         activeProject.value = undefined;
@@ -49,6 +63,8 @@ export const useProjectsStore = defineStore("projectsStore", () => {
         pendingDeletions.value = [] as ProjectID[];
 
         volatileStates.value = new ProjectVolatileStates();
+
+        clearSearch();
     }
 
     function resetPendingDeletions(): void {
@@ -60,9 +76,13 @@ export const useProjectsStore = defineStore("projectsStore", () => {
         activeProject,
         pendingDeletions,
         volatileStates,
+        searchQuery,
+        searchResults,
         resolveActiveProject,
         markForDeletion,
         unmarkForDeletion,
+        setSearchResults,
+        clearSearch,
         reset,
         resetPendingDeletions
     };

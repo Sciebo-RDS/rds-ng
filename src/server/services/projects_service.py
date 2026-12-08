@@ -39,6 +39,8 @@ def create_projects_service(comp: ServerComponent) -> Service:
         DeleteProjectReply,
         UpdateProjectFeaturesCommand,
         UpdateProjectFeaturesReply,
+        SearchProjectsCommand,
+        SearchProjectsReply,
         ProjectTouchEvent,
         MarkProjectLogbookSeenCommand,
         MarkProjectLogbookSeenReply,
@@ -66,6 +68,34 @@ def create_projects_service(comp: ServerComponent) -> Service:
             ctx.message_builder,
             msg,
             projects=ctx.storage_pool.project_storage.filter_by_user(ctx.user.user_id),
+        ).emit()
+
+    @svc.message_handler(SearchProjectsCommand, is_async=True)
+    def search_projects(msg: SearchProjectsCommand, ctx: ServerServiceContext) -> None:
+        if not ctx.ensure_user(msg, SearchProjectsReply, results=[]):
+            return
+
+        success = False
+        message = ""
+        results = []
+
+        try:
+            results = ctx.storage_pool.project_storage.search(
+                msg.query,
+                host_id=ctx.user.host_id,
+                user_id=ctx.user.user_id,
+            )
+            success = True
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            message = str(exc)
+
+        SearchProjectsReply.build(
+            ctx.message_builder,
+            msg,
+            results=results,
+            query=msg.query,
+            success=success,
+            message=message,
         ).emit()
 
     @svc.message_handler(CreateProjectCommand, is_async=True)
