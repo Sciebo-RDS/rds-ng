@@ -1,7 +1,9 @@
+import copy
 import time
 
 from common.py.core.logging import debug, info, warning
 from common.py.data.entities.connector import Connector
+from common.py.data.entities.metadata import filter_containers
 from common.py.data.verifiers.connector import ConnectorVerifier
 from common.py.services import Service
 from common.py.utils import EntryGuard
@@ -134,6 +136,13 @@ def create_connectors_service(comp: ServerComponent) -> Service:
                     for connector in connectors
                     if not exclude_connector_for_tenant(tenant, connector.connector_id)
                 ]
+
+            # We need to filter out profiles and thus modify the connectors here, so create a deep copy first
+            connectors = copy.deepcopy(connectors)
+            for connector in connectors:
+                connector.metadata_profiles = filter_containers(
+                    connector.metadata_profiles, owner=ctx.user.host_id
+                )
 
         ListConnectorsReply.build(
             ctx.message_builder,

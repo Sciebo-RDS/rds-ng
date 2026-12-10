@@ -1,5 +1,11 @@
 # RDS-NG - Changelog
 
+## v1.9.0 - 2026-12-xx
+
+### New
+
+- Support for tenant-specific metadata profiles
+
 ## v1.8.0 - 2026-12-03
 
 ### Improvements
