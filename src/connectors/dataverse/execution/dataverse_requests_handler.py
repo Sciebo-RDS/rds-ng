@@ -1,6 +1,7 @@
 from common.py.data.entities.connector.connector_instance import ConnectorInstanceID
 from common.py.data.entities.project.project import Project
 from common.py.data.entities.project.project_external_state import ProjectExternalState
+from common.py.data.entities.user import HostID
 from common.py.data.entities.user.user_token import UserToken
 from connectors.base.data.types.callbacks import ProjectExternalStateCallbacks
 from connectors.base.execution.connector_requests_handler import (
@@ -22,7 +23,7 @@ class DataverseRequestsHandler(ConnectorRequestsHandler):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,
@@ -37,33 +38,30 @@ class DataverseRequestsHandler(ConnectorRequestsHandler):
         def _get_project_failed(exc: Exception) -> None:
             callbacks.invoke_fail_callbacks(exc)
 
-        if (
-            client := self._create_client(
-                connector_instance=connector_instance,
-                host_instance=host_instance,
-                user_token=user_token,
-            )
-        ) is not None:
-            get_project_callbacks = DataverseGetDatasetCallbacks()
-            get_project_callbacks.done(_get_project_done)
-            get_project_callbacks.failed(_get_project_failed)
+        client = self._create_client(
+            connector_instance=connector_instance,
+            host_id=host_id,
+            user_token=user_token,
+        )
 
-            client.get_dataset(
-                external_state.external_id, callbacks=get_project_callbacks
-            )
+        get_project_callbacks = DataverseGetDatasetCallbacks()
+        get_project_callbacks.done(_get_project_done)
+        get_project_callbacks.failed(_get_project_failed)
+
+        client.get_dataset(external_state.external_id, callbacks=get_project_callbacks)
 
     def _create_client(
         self,
         *,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
     ) -> DataverseClient:
         return DataverseClient(
             self._comp,
             self._service,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             auth_channel=self._auth_channel,
             user_token=user_token,
         )

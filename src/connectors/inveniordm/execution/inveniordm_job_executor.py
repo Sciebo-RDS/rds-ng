@@ -73,7 +73,7 @@ class InvenioRDMJobExecutor(ConnectorJobExecutor):
             comp,
             svc,
             connector_instance=job.connector_instance,
-            host_instance=job.host_instance,
+            host_id=job.host_id,
             auth_channel=target_channel,
             user_token=self._job.user_token,
         )

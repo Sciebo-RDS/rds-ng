@@ -7,6 +7,7 @@ from common.py.data.entities.authorization import (
     get_host_authorization_token_id,
     has_authorization_token_expired,
 )
+from common.py.data.entities.user import HostID
 from common.py.data.verifiers.authorization import AuthorizationTokenVerifier
 from common.py.integration.authorization.strategies import (
     AuthorizationStrategy,
@@ -69,7 +70,7 @@ def create_authorization_service(comp: ServerComponent) -> Service:
         auth_token: AuthorizationToken | None = None,
         auth_public: AuthorizationSettings | None = None,
         auth_private: AuthorizationSettings | None = None,
-        host_id: str | None = None,
+        host_id: HostID | None = None,
     ) -> AuthorizationStrategy:
         if auth_token is None:
             auth_token = (

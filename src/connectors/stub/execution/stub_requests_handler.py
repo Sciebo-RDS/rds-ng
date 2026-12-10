@@ -1,6 +1,6 @@
 from common.py.data.entities.connector import ConnectorInstanceID
 from common.py.data.entities.project import Project, ProjectExternalState
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 
 from ...base.data.types import ProjectExternalStateCallbacks
 from ...base.execution import ConnectorRequestsHandler
@@ -15,7 +15,7 @@ class StubRequestsHandler(ConnectorRequestsHandler):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,

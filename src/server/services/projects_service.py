@@ -383,7 +383,7 @@ def create_projects_service(comp: ServerComponent) -> Service:
                             ctx.message_builder,
                             project=project,
                             connector_instance=outdated_state.connector_instance,
-                            host_instance=session.user_host,
+                            host_id=session.user_host,
                             user_token=session.user_token,
                         ).emit(Channel.direct(connector.connector_address))
 

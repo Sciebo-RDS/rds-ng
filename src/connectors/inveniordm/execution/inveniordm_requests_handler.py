@@ -1,6 +1,6 @@
 from common.py.data.entities.connector import ConnectorInstanceID
 from common.py.data.entities.project import Project, ProjectExternalState
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 
 from ..inveniordm import (
     InvenioRDMClient,
@@ -20,7 +20,7 @@ class InvenioRDMRequestsHandler(ConnectorRequestsHandler):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,
@@ -35,33 +35,30 @@ class InvenioRDMRequestsHandler(ConnectorRequestsHandler):
         def _get_project_failed(exc: Exception) -> None:
             callbacks.invoke_fail_callbacks(exc)
 
-        if (
-            client := self._create_client(
-                connector_instance=connector_instance,
-                host_instance=host_instance,
-                user_token=user_token,
-            )
-        ) is not None:
-            get_project_callbacks = InvenioRDMGetProjectCallbacks()
-            get_project_callbacks.done(_get_project_done)
-            get_project_callbacks.failed(_get_project_failed)
+        client = self._create_client(
+            connector_instance=connector_instance,
+            host_id=host_id,
+            user_token=user_token,
+        )
 
-            client.get_project(
-                external_state.external_id, callbacks=get_project_callbacks
-            )
+        get_project_callbacks = InvenioRDMGetProjectCallbacks()
+        get_project_callbacks.done(_get_project_done)
+        get_project_callbacks.failed(_get_project_failed)
+
+        client.get_project(external_state.external_id, callbacks=get_project_callbacks)
 
     def _create_client(
         self,
         *,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
     ) -> InvenioRDMClient:
         return InvenioRDMClient(
             self._comp,
             self._service,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             auth_channel=self._auth_channel,
             user_token=user_token,
         )

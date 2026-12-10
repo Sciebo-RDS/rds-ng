@@ -8,7 +8,7 @@ from common.py.core import logging
 from common.py.core.messaging import Channel
 from common.py.data.entities.authorization import AuthorizationToken
 from common.py.data.entities.connector import ConnectorInstanceID
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 from common.py.integration.authorization.strategies import (
     AuthorizationStrategy,
     create_authorization_strategy,
@@ -46,7 +46,7 @@ class RequestsExecutor(AuthorizedExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         auth_channel: Channel,
         user_token: UserToken,
         base_url: str,
@@ -59,7 +59,7 @@ class RequestsExecutor(AuthorizedExecutor):
             comp: The global component.
             svc: The service used for message sending.
             connector_instance: The connector instance ID.
-            host_instance: The host instance ID.
+            host_id: The host instance ID.
             auth_channel: Channel to fetch authorization tokens from.
             user_token: The user token.
             base_url: The base URL for all requests.
@@ -82,14 +82,14 @@ class RequestsExecutor(AuthorizedExecutor):
             attempts_delay=attempts_delay,
         )
 
-        self._host_instance = host_instance
+        self._host_id = host_id
         self._base_url = base_url.rstrip("/")
         self._requests_options = requests_options
 
         self._request_timeout = get_tenant_config_value(
             comp.data.config,
             NetworkSettingIDs.EXTERNAL_REQUESTS_TIMEOUT,
-            host_instance=self._host_instance,
+            host_id=self._host_id,
         )
 
     def get(
@@ -257,7 +257,7 @@ class RequestsExecutor(AuthorizedExecutor):
         session.verify = get_tenant_config_value(
             self._component.data.config,
             NetworkSettingIDs.VERIFY_SSL,
-            host_instance=self._host_instance,
+            host_id=self._host_id,
         )
         session.headers.update(
             {
