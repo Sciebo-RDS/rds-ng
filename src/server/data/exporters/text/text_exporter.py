@@ -7,6 +7,7 @@ from common.py.data.entities.project.features import (
     DataManagementPlanFeature,
     ProjectFeatureID,
 )
+from common.py.data.entities.user import HostID
 from common.py.data.exporters import (
     ProjectExporter,
     ProjectExporterException,
@@ -35,14 +36,20 @@ class TextExporter(ProjectExporter):
         )
 
     def export(
-        self, project: Project, scope: ProjectFeatureID | None = None
+        self,
+        project: Project,
+        scope: ProjectFeatureID | None = None,
+        *,
+        host_id: HostID | None = None,
     ) -> ProjectExporterResult:
         if scope == DataManagementPlanFeature.feature_id:
-            return self._export_dmp(project)
+            return self._export_dmp(project, host_id=host_id)
 
         raise ProjectExporterException(f"Unsupported scope {scope}")
 
-    def _export_dmp(self, project: Project) -> ProjectExporterResult:
+    def _export_dmp(
+        self, project: Project, *, host_id: HostID | None
+    ) -> ProjectExporterResult:
         # TODO: Use an external file
         template_header = """${project.title} - Data Management Plan
 ============================================================
@@ -69,6 +76,7 @@ ${value_line}
             ServerComponent.instance().server_data.profile_containers,
             category=DataManagementPlanFeature.feature_id,
             enabled_profiles=project.features.dmp.enabled_metadata_profiles,
+            owner=host_id,
         )
 
         output = render_exporter_template(project, template_header)

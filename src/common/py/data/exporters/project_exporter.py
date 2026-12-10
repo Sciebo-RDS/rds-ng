@@ -8,6 +8,7 @@ from .project_exporter_descriptor import (
     ProjectExporterScope,
 )
 from .project_exporter_result import ProjectExporterResult
+from ..entities.user import HostID
 
 
 class ProjectExporter(abc.ABC):
@@ -59,7 +60,11 @@ class ProjectExporter(abc.ABC):
 
     @abc.abstractmethod
     def export(
-        self, project: Project, scope: ProjectFeatureID | None = None
+        self,
+        project: Project,
+        scope: ProjectFeatureID | None = None,
+        *,
+        host_id: HostID | None = None
     ) -> ProjectExporterResult: ...
 
     @property

@@ -5,6 +5,7 @@ from common.py.data.entities.project.features import (
     ProjectFeatureID,
     ProjectMetadataFeature,
 )
+from common.py.data.entities.user import HostID
 from common.py.data.exporters import (
     ProjectExporter,
     ProjectExporterDescriptor,
@@ -38,15 +39,21 @@ class ROCrateExporter(ProjectExporter):
         )
 
     def export(
-        self, project: Project, scope: ProjectFeatureID | None = None
+        self,
+        project: Project,
+        scope: ProjectFeatureID | None = None,
+        *,
+        host_id: HostID | None = None,
     ) -> ProjectExporterResult:
         if scope == ProjectMetadataFeature.feature_id:
-            return self._export_project_metadata(project)
+            return self._export_project_metadata(project, host_id=host_id)
 
         raise ProjectExporterException(f"Unsupported scope {scope}")
 
-    def _export_project_metadata(self, project: Project) -> ProjectExporterResult:
-        crate = make_ro_crate(project=project)
+    def _export_project_metadata(
+        self, project: Project, host_id: HostID | None
+    ) -> ProjectExporterResult:
+        crate = make_ro_crate(project=project, host_id=host_id)
 
         metadata_bytes = str.encode(json.dumps(crate.metadata.generate(), indent=4))
 

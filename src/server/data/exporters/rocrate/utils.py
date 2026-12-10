@@ -8,6 +8,7 @@ from rocrate.model.root_dataset import RootDataset
 from rocrate.rocrate import ROCrate
 
 from common.py.data.entities.project.project import Project
+from common.py.data.entities.user import HostID
 
 
 def with_files(func: Callable) -> Callable:
@@ -183,6 +184,7 @@ def with_context(func: Callable) -> Callable:
             enabled_profiles=kwargs[
                 "project"
             ].features.project_metadata.enabled_metadata_profiles,
+            owner=kwargs["host_id"],
         )
         return [
             i.profile.metadata.context
@@ -206,7 +208,7 @@ def with_context(func: Callable) -> Callable:
 @with_files
 @with_context_entities
 @with_project_metadata
-def make_ro_crate(project: Project) -> ROCrate:
+def make_ro_crate(project: Project, host_id: HostID | None) -> ROCrate:
     """
     Returns a Research Object Crate (RO-Crate) for the given project.
 
@@ -216,6 +218,7 @@ def make_ro_crate(project: Project) -> ROCrate:
 
     Args:
         project (Project): The project for which the RO-Crate is to be created.
+        host_id: The host instance ID.
 
     Returns:
         ROCrate: An instance of the ROCrate class representing the generated RO-Crate.

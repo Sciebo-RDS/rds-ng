@@ -52,7 +52,7 @@ def create_project_exporters_service(comp: ServerComponent) -> Service:
             mimetype: str = "",
             data: bytes = bytes(),
             success: bool = True,
-            message: msg = "",
+            message: str = "",
         ) -> None:
             ExportProjectReply.build(
                 ctx.message_builder,
@@ -78,7 +78,7 @@ def create_project_exporters_service(comp: ServerComponent) -> Service:
             return
 
         try:
-            result = exporter.export(project, msg.scope)
+            result = exporter.export(project, msg.scope, host_id=ctx.user.host_id)
             _reply(mimetype=result.mimetype, data=result.data)
         except Exception as exc:  # pylint: disable=broad-exception-caught
             _reply(success=False, message=str(exc))
