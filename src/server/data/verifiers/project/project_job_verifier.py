@@ -5,6 +5,7 @@ from common.py.data.entities.metadata import (
 )
 from common.py.data.entities.project import Project, ProjectJob
 from common.py.data.entities.project.features import ProjectMetadataFeature
+from common.py.data.entities.user import HostID
 from common.py.data.metadata import MetadataParser
 from common.py.data.verifiers import VerificationException, Verifier
 
@@ -14,10 +15,18 @@ class ProjectJobVerifier(Verifier):
     Verifies a project job.
     """
 
-    def __init__(self, project: Project, job: ProjectJob, connector: Connector):
+    def __init__(
+        self,
+        project: Project,
+        job: ProjectJob,
+        connector: Connector,
+        *,
+        host_id: HostID | None = None,
+    ):
         self._project = project
         self._job = job
         self._connector = connector
+        self._host_id = host_id
 
     def verify_create(self) -> None:
         self._verify_job()
@@ -46,6 +55,7 @@ class ProjectJobVerifier(Verifier):
             ServerComponent.instance().server_data.profile_containers,
             category=ProjectMetadataFeature.feature_id,
             enabled_profiles=self._project.features.project_metadata.enabled_metadata_profiles,
+            owner=self._host_id,
         )
 
         for profile in profiles:

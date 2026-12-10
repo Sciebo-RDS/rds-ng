@@ -7,7 +7,6 @@ from rocrate.model.data_entity import DataEntity
 from rocrate.model.root_dataset import RootDataset
 from rocrate.rocrate import ROCrate
 
-from common.py.data.entities.metadata import filter_containers
 from common.py.data.entities.project.project import Project
 
 

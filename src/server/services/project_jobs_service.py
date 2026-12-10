@@ -167,7 +167,9 @@ def create_project_jobs_service(comp: ServerComponent) -> Service:
 
         try:
             # Ensure that the project job is valid before sending it to the connector
-            ProjectJobVerifier(project, job, connector).verify_create()
+            ProjectJobVerifier(
+                project, job, connector, host_id=ctx.user.host_id
+            ).verify_create()
 
             _initiate(True, "", job)
 
