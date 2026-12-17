@@ -15,7 +15,7 @@ from ...core.messaging.composers import (
 from ...data.entities.connector import ConnectorInstanceID
 from ...data.entities.project import ProjectID, ProjectJob, Project
 from ...data.entities.resource import ResourcesBrokerToken
-from ...data.entities.user import UserToken
+from ...data.entities.user import HostID, UserToken
 from ...data.exporters import ProjectExporterID
 
 
@@ -74,7 +74,6 @@ class InitiateProjectJobCommand(Command):
     Args:
         project_id: The project ID.
         connector_instance: The connector instance ID.
-        tenant_id: The tenant ID.
         auto_exports: List of enabled exporters for automatic file generation.
 
     Notes:
@@ -83,7 +82,7 @@ class InitiateProjectJobCommand(Command):
 
     project_id: ProjectID
     connector_instance: ConnectorInstanceID
-    host_instance: str
+    host_id: HostID
 
     auto_exports: typing.List[ProjectExporterID] = field(default_factory=list)
 
@@ -93,7 +92,7 @@ class InitiateProjectJobCommand(Command):
         *,
         project_id: ProjectID,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         auto_exports: typing.List[ProjectExporterID] | None = None,
         chain: Message | None = None,
     ) -> CommandComposer:
@@ -105,7 +104,7 @@ class InitiateProjectJobCommand(Command):
             chain,
             project_id=project_id,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             auto_exports=auto_exports if auto_exports is not None else [],
         )
 
@@ -140,7 +139,7 @@ class StartProjectJobCommand(Command):
     Args:
         project: The project to upload.
         connector_instance: The connector instance ID.
-        tenant_id: The tenant ID.
+        host_id: The host instance ID.
         user_token: The user token.
         broker_token: Token to create the resources broker.
 
@@ -150,7 +149,7 @@ class StartProjectJobCommand(Command):
 
     project: Project
     connector_instance: ConnectorInstanceID
-    host_instance: str
+    host_id: HostID
 
     user_token: UserToken
     broker_token: ResourcesBrokerToken
@@ -185,7 +184,7 @@ class StartProjectJobCommand(Command):
         *,
         project: Project,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
         broker_token: ResourcesBrokerToken,
         additional_files: typing.Dict[str, bytes] | None = None,
@@ -199,7 +198,7 @@ class StartProjectJobCommand(Command):
             chain,
             project=project,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             user_token=user_token,
             broker_token=broker_token,
         )

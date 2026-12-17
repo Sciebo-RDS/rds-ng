@@ -69,12 +69,12 @@ class ConnectorJobExecutor(abc.ABC):
             max_attempts=get_tenant_config_value(
                 comp.data.config,
                 TransmissionSettingIDs.MAX_ATTEMPTS,
-                host_instance=job.host_instance,
+                host_id=job.host_id,
             ),
             attempts_delay=get_tenant_config_value(
                 comp.data.config,
                 TransmissionSettingIDs.ATTEMPTS_DELAY,
-                host_instance=job.host_instance,
+                host_id=job.host_id,
             ),
         )
 

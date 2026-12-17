@@ -92,14 +92,14 @@ class DataverseJobExecutor(ConnectorJobExecutor):
         self._collection_id = get_tenant_config_value(
             comp.data.config,
             DataverseSettingIDs.COLLECTION_ID,
-            host_instance=job.host_instance,
+            host_id=job.host_id,
         )
 
         self._dataverse_client = DataverseClient(
             comp,
             svc,
             connector_instance=job.connector_instance,
-            host_instance=job.host_instance,
+            host_id=job.host_id,
             auth_channel=target_channel,
             user_token=self.job.user_token,
         )

@@ -10,7 +10,7 @@ from common.py.core.messaging import Channel
 from common.py.data.entities.authorization.authorization_token import AuthorizationToken
 from common.py.data.entities.connector import ConnectorInstanceID
 from common.py.data.entities.project.project import Project
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 from common.py.integration.authorization.strategies.authorization_strategy import (
     AuthorizationStrategy,
 )
@@ -61,7 +61,7 @@ class DataverseClient(RequestsExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         auth_channel: Channel,
         user_token: UserToken,
         max_attempts: int = 1,
@@ -72,7 +72,7 @@ class DataverseClient(RequestsExecutor):
             comp (BackendComponent): The global component.
             svc (Service): The service used for message sending.
             connector_instance (ConnectorInstanceID): The connector instance ID.
-            host_instance: The host instance ID.
+            host_id: The host instance ID.
             auth_channel (Channel): Channel to fetch authorization tokens from.
             user_token (UserToken): The user token.
             max_attempts (int, optional): The number of attempts for each operation; cannot be lass than 1. Defaults to 1.
@@ -84,13 +84,13 @@ class DataverseClient(RequestsExecutor):
             comp,
             svc,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             auth_channel=auth_channel,
             user_token=user_token,
             base_url=get_tenant_config_value(
                 comp.data.config,
                 ConnectorSettingIDs.TARGET,
-                host_instance=host_instance,
+                host_id=host_id,
             ),
             max_attempts=max_attempts,
             attempts_delay=attempts_delay,

@@ -5,8 +5,9 @@ metadata:
     namespace: {{ include "rds.namespace" . }}
 data:
     {{- include "rds.generalSettings" . | indent 4 }}
-    RDS_STORAGE_DRIVER: {{ default "memory" .Values.server.storage.driver | quote }}
+    RDS_NETWORK_SERVER_CONNECTION_TIMEOUT: {{ default "90" .Values.network.timeout | quote }}
 
+    RDS_STORAGE_DRIVER: {{ default "memory" .Values.server.storage.driver | quote }}
     {{- if eq (lower .Values.server.storage.driver) "database" }}
     RDS_STORAGE_DATABASE_ENGINE: {{ default "sqlite" .Values.server.storage.database.engine | quote }}
 

@@ -16,6 +16,7 @@ class MetadataProfileContainer:
     Attributes:
         category: The overall category of the profile.
         role: The role of the profile within its category.
+        owner: An optional owner the profile container is associated to.
         profile: The actual profile data.
     """
 
@@ -33,6 +34,7 @@ class MetadataProfileContainer:
 
     category: str
     role: Role
+    owner: str | None = None
 
     profile: PropertyProfile = field(
         default_factory=lambda: PropertyProfile(
