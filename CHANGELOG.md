@@ -1,10 +1,14 @@
 # RDS-NG - Changelog
 
-## v1.9.0 - 2026-12-xx
+## v1.9.0 - 2026-12-17
 
 ### New
 
 - Support for tenant-specific metadata profiles
+
+### Improvements
+
+- Make connection timeouts adhere to the timeout value set in `values.yaml` for k8s deployments
 
 ## v1.8.0 - 2026-12-03
 
