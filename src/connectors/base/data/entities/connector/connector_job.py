@@ -7,7 +7,7 @@ from dataclasses_json import dataclass_json
 from common.py.data.entities.connector import ConnectorInstanceID
 from common.py.data.entities.project import Project
 from common.py.data.entities.resource import ResourcesBrokerToken
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 
 
 @dataclass_json
@@ -19,7 +19,7 @@ class ConnectorJob:
     Attributes:
         project: The project.
         connector_instance: The connector instance ID.
-        host_instance: The host instance ID.
+        host_id: The host instance ID.
         user_token: The user token.
         broker_token: Token to create the resources broker.
         additional_files: Files that should be uploaded alongside the regular project files.
@@ -28,7 +28,7 @@ class ConnectorJob:
 
     project: Project
     connector_instance: ConnectorInstanceID
-    host_instance: str
+    host_id: HostID
 
     user_token: UserToken
     broker_token: ResourcesBrokerToken

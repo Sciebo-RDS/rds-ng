@@ -3,7 +3,7 @@ import typing
 from enum import Enum, auto
 
 from common.py.data.entities.resource import ResourcesBrokerToken
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 from common.py.utils import UnitID, generate_random_string
 
 from .data import UserSessionData
@@ -33,7 +33,7 @@ class Session:
 
         self._user_token: UserToken | None = None
         self._user_origin: UnitID | None = None
-        self._user_host: str | None = None
+        self._user_host: HostID | None = None
 
         self._broker_token: ResourcesBrokerToken | None = None
 
@@ -45,7 +45,7 @@ class Session:
         self._lock = threading.RLock()
 
     def authenticate(
-        self, user_token: UserToken, user_origin: UnitID, host_instance: str
+        self, user_token: UserToken, user_origin: UnitID, host_id: HostID
     ) -> bool:
         """
         Assigns a user token to this session.
@@ -53,7 +53,7 @@ class Session:
         Args:
             user_token: The user token.
             user_origin: The origin of the user.
-            host_instance: The user's host instance ID.
+            host_id: The user's host instance ID.
         """
         with self._lock:
             if user_token.user_id == "":
@@ -61,7 +61,7 @@ class Session:
 
             self._user_token = user_token
             self._user_origin = user_origin
-            self._user_host = host_instance
+            self._user_host = host_id
             return True
 
     def __getitem__(self, key: str) -> typing.Any:
@@ -144,7 +144,7 @@ class Session:
             return self._user_origin
 
     @property
-    def user_host(self) -> str | None:
+    def user_host(self) -> HostID | None:
         """
         The host instance ID of the currently authenticated user, if any.
         """

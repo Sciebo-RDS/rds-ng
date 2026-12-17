@@ -5,27 +5,8 @@ import { MessageBuilder } from "../../core/messaging/composers/MessageBuilder";
 import { Event } from "../../core/messaging/Event";
 import { Message } from "../../core/messaging/Message";
 import { type AuthorizationSettings } from "../../data/entities/authorization/AuthorizationSettings";
-import { Connector, type ConnectorCategoryID, type ConnectorID, ConnectorLogos, ConnectorOptions } from "../../data/entities/connector/Connector";
+import { type ConnectorCategoryID, type ConnectorID, ConnectorLogos, ConnectorOptions } from "../../data/entities/connector/Connector";
 import { MetadataProfileContainer, type MetadataProfileContainerList } from "../../data/entities/metadata/MetadataProfileContainer";
-
-/**
- * Emitted whenever the list of available connectors has been updated.
- *
- * @param connectors - List of all connectors.
- */
-@Message.define("event/connector/list")
-export class ConnectorsListEvent extends Event {
-    // @ts-ignore
-    @Type(() => Connector)
-    public readonly connectors: Connector[] = [];
-
-    /**
-     * Helper function to easily build this message.
-     */
-    public static build(messageBuilder: MessageBuilder, connectors: Connector[], chain: Message | null = null): EventComposer<ConnectorsListEvent> {
-        return messageBuilder.buildEvent(ConnectorsListEvent, { connectors: connectors }, chain);
-    }
-}
 
 /**
  * Emitted by a connector to let the server know about its existence.

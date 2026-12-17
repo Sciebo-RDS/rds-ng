@@ -54,13 +54,14 @@ export class ListProjectJobsReply extends CommandReply {
  *
  * @param project_id - The project ID.
  * @param connector_instance - The connector instance ID.
+ * @param host_id - The host instance ID.
  * @param auto_exports - List of enabled exporters for automatic file generation.
  */
 @Message.define("command/project-job/initiate")
 export class InitiateProjectJobCommand extends Command {
     public readonly project_id: ProjectID = 0;
     public readonly connector_instance: ConnectorInstanceID = "";
-    public readonly host_instance: string = "";
+    public readonly host_id: string = "";
 
     // @ts-ignore
     @Type(() => ProjectExporterID)
@@ -73,13 +74,13 @@ export class InitiateProjectJobCommand extends Command {
         messageBuilder: MessageBuilder,
         projectID: ProjectID,
         connectorInstance: ConnectorInstanceID,
-        hostInstance: string,
+        hostId: string,
         autoExports: ProjectExporterID[] = [],
         chain: Message | null = null
     ): CommandComposer<InitiateProjectJobCommand> {
         return messageBuilder.buildCommand(
             InitiateProjectJobCommand,
-            { project_id: projectID, connector_instance: connectorInstance, host_instance: hostInstance, auto_exports: autoExports },
+            { project_id: projectID, connector_instance: connectorInstance, host_id: hostId, auto_exports: autoExports },
             chain
         );
     }

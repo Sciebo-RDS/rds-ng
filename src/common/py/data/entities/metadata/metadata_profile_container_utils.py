@@ -1,99 +1,64 @@
 import json
 import pathlib
+import re
 import typing
 from pathlib import PosixPath
 
 from ..properties import ProfileID, PropertyProfile
-
 from .metadata_profile_container import (
     MetadataProfileContainer,
     MetadataProfileContainerList,
 )
 
 
-def filter_containers_by_category(
-    containers: MetadataProfileContainerList, category: str
-) -> MetadataProfileContainerList:
-    """
-    Gets all containers from a list matching the specified category.
-
-    Args:
-        containers: The list of containers.
-        category: The category to match.
-
-    Returns:
-        List of all matching containers.
-    """
-    return [container for container in containers if container.category == category]
-
-
-def filter_containers_by_roles(
-    containers: MetadataProfileContainerList,
-    roles: typing.List[MetadataProfileContainer.Role],
-) -> MetadataProfileContainerList:
-    """
-    Gets all containers from a list matching the specified role.
-
-    Args:
-        containers: The list of containers.
-        roles: The roles to match.
-
-    Returns:
-        List of all matching containers.
-    """
-    return [container for container in containers if container.role in roles]
-
-
 def filter_containers(
     containers: MetadataProfileContainerList,
     *,
-    category: str,
-    roles: typing.List[MetadataProfileContainer.Role],
+    category: str | None = None,
+    roles: typing.List[MetadataProfileContainer.Role] | None = None,
+    owner: str | None = None,
+    enabled_profiles: typing.List[ProfileID] | None = None,
 ) -> MetadataProfileContainerList:
     """
     Gets all containers from a list matching the specified category and role.
 
     Args:
         containers: The list of containers.
-        category: The category to match.
-        roles: The roles to match.
+        category: The category to match; if None, all profiles will match.
+        roles: The roles to match; if None, all profiles will match.
+        owner: An optional owner of the profile.
+        enabled_profiles: A list of user-enabled optional profiles; if None, all profiles will match.
 
     Returns:
         List of all matching containers.
     """
 
-    return [
-        container
-        for container in containers
-        if container.category == category and container.role in roles
-    ]
+    def _is_container_selected(cntnr: MetadataProfileContainer) -> bool:
+        if (
+            cntnr.role == MetadataProfileContainer.Role.DEFAULT
+            or enabled_profiles is None
+        ):
+            return True
+        elif cntnr.role == MetadataProfileContainer.Role.OPTIONAL:
+            for profile_id in enabled_profiles:
+                if (
+                    profile_id[0] == cntnr.profile.metadata.id[0]
+                    and profile_id[1] == cntnr.profile.metadata.id[1]
+                ):
+                    return True
 
-
-def filter_containers_ex(
-    containers: MetadataProfileContainerList,
-    *,
-    category: str,
-    roles: typing.List[MetadataProfileContainer.Role],
-    enabled_profiles: typing.List[ProfileID],
-) -> MetadataProfileContainerList:
-    """
-    Gets all containers from a list matching the specified category and role.
-
-    Args:
-        containers: The list of containers.
-        category: The category to match.
-        roles: The roles to match.
-        enabled_profiles: A list of user-enabled optional profiles.
-
-    Returns:
-        List of all matching containers.
-    """
+        return False
 
     filtered_containers: MetadataProfileContainerList = []
     for container in containers:
-        if container.category == category and container.role in roles:
-            if is_container_selected(container, enabled_profiles=enabled_profiles):
-                filtered_containers.append(container)
+        if (category is None or container.category == category) and (
+            roles is None or container.role in roles
+        ):
+            if _is_container_selected(container):
+                if container.owner is None or (
+                    owner is not None and owner.casefold() == container.owner.casefold()
+                ):
+                    filtered_containers.append(container)
     return filtered_containers
 
 
@@ -103,7 +68,8 @@ def containers_from_folder(
     """
     Loads all profiles from the specified folder. The files are separated into distinct folders that
     represent the various profile categories. Within each category folder, subfolders represent the
-    profile roles, and each role folder can hold an arbitrary number of profiles.
+    profile roles, and each role folder can hold an arbitrary number of profiles. Furthermore,
+    ownership can be applied by appending the owner's ID with a . to the filename (e.g., metadata.owner.json).
 
     Args:
         folder: The folder to load.
@@ -114,6 +80,14 @@ def containers_from_folder(
     """
 
     containers: MetadataProfileContainerList = []
+
+    def _extract_owner(profile_file: PosixPath) -> str | None:
+        try:
+            matches = re.match(r".*\.(.*).json", profile_file.name, re.IGNORECASE)
+            owner = matches.group(1)
+            return owner
+        except:  # pylint: disable=bare-except
+            return None
 
     def _read_role_folder(category: str, path: PosixPath) -> None:
         for role_item in path.iterdir():
@@ -140,6 +114,7 @@ def containers_from_folder(
                                         role=typing.cast(
                                             MetadataProfileContainer.Role, role
                                         ),
+                                        owner=_extract_owner(profile_file),
                                         profile=profile,
                                     )
                                 )
@@ -156,26 +131,3 @@ def containers_from_folder(
                 _read_role_folder(category_item.name, category_item)
 
     return containers
-
-
-def is_container_selected(
-    container: MetadataProfileContainer, *, enabled_profiles: typing.List[ProfileID]
-) -> bool:
-    """
-    Checks whether a profile (container) is selected - either since it is a default one or the user has enabled it.
-
-    Args:
-        container: The container to check.
-        enabled_profiles: All user-enabled profiles.
-    """
-    if container.role == MetadataProfileContainer.Role.DEFAULT:
-        return True
-    elif container.role == MetadataProfileContainer.Role.OPTIONAL:
-        for profile_id in enabled_profiles:
-            if (
-                profile_id[0] == container.profile.metadata.id[0]
-                and profile_id[1] == container.profile.metadata.id[1]
-            ):
-                return True
-
-    return False

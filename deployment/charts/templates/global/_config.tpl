@@ -13,4 +13,5 @@ RDS_NETWORK_EXTERNAL_REQUESTS_TIMEOUT: {{ default "90" .Values.network.timeout |
 
 {{- define "rds.clientSettings" }}
 RDS_NETWORK_CLIENT_SERVER_ADDRESS: {{ printf "https://%s" (required "No server address specified" .Values.server.ingress.hostname) | quote }}
+RDS_NETWORK_CLIENT_CONNECTION_TIMEOUT: {{ default "90" .Values.network.timeout | quote }}
 {{- end }}

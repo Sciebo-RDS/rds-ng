@@ -5,7 +5,7 @@ from common.py.component import BackendComponent
 from common.py.core.messaging import Channel
 from common.py.data.entities.connector import ConnectorInstanceID
 from common.py.data.entities.project import Project, ProjectExternalState
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 from common.py.services import Service
 
 from ..data.types import ProjectExternalStateCallbacks
@@ -26,7 +26,7 @@ class ConnectorRequestsHandler(abc.ABC):
         self,
         project: Project,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
         *,
         external_state: ProjectExternalState,
@@ -38,7 +38,7 @@ class ConnectorRequestsHandler(abc.ABC):
         Args:
             project: The project.
             connector_instance: The connector instance.
-            host_instance: The host instance ID.
+            host_id: The host instance ID.
             user_token: The user token.
             external_state: The current external state.
             callbacks: Callbacks to be invoked upon completion.

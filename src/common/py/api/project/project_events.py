@@ -11,7 +11,7 @@ from ...core.messaging.composers import (
 )
 from ...data.entities.connector import ConnectorInstanceID
 from ...data.entities.project import Project, ProjectExternalState, ProjectID
-from ...data.entities.user import UserID, UserToken
+from ...data.entities.user import HostID, UserID, UserToken
 
 
 @Message.define("event/project/list")
@@ -146,13 +146,13 @@ class ProjectExternalStateRenewalEvent(Event):
     Args:
         project: The project.
         connector_instance: The connector instance ID.
-        host_instance: The host instance ID.
+        host_id: The host instance ID.
         user_token: The user token.
     """
 
     project: Project
     connector_instance: ConnectorInstanceID
-    host_instance: str
+    host_id: HostID
 
     user_token: UserToken
 
@@ -162,7 +162,7 @@ class ProjectExternalStateRenewalEvent(Event):
         *,
         project: Project,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         user_token: UserToken,
         chain: Message | None = None
     ) -> EventComposer:
@@ -174,6 +174,6 @@ class ProjectExternalStateRenewalEvent(Event):
             chain,
             project=project,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             user_token=user_token,
         )

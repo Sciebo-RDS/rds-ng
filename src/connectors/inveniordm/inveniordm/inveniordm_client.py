@@ -9,7 +9,7 @@ from common.py.component import BackendComponent
 from common.py.core.messaging import Channel
 from common.py.data.entities.connector import ConnectorInstanceID
 from common.py.data.entities.project import Project
-from common.py.data.entities.user import UserToken
+from common.py.data.entities.user import HostID, UserToken
 from common.py.integration.resources.transmitters import ResourceBuffer
 from common.py.services import Service
 
@@ -47,7 +47,7 @@ class InvenioRDMClient(RequestsExecutor):
         svc: Service,
         *,
         connector_instance: ConnectorInstanceID,
-        host_instance: str,
+        host_id: HostID,
         auth_channel: Channel,
         user_token: UserToken,
         requests_options: RequestsExecutorOptions = RequestsExecutorOptions(),
@@ -59,7 +59,7 @@ class InvenioRDMClient(RequestsExecutor):
             comp: The global component.
             svc: The service used for message sending.
             connector_instance: The connector instance ID.
-            host_instance: The host instance ID.
+            host_id: The host instance ID.
             auth_channel: Channel to fetch authorization tokens from.
             user_token: The user token.
             requests_options: Additional requests options.
@@ -72,13 +72,13 @@ class InvenioRDMClient(RequestsExecutor):
             comp,
             svc,
             connector_instance=connector_instance,
-            host_instance=host_instance,
+            host_id=host_id,
             auth_channel=auth_channel,
             user_token=user_token,
             base_url=get_tenant_config_value(
                 comp.data.config,
                 ConnectorSettingIDs.TARGET,
-                host_instance=host_instance,
+                host_id=host_id,
             ),
             requests_options=RequestsExecutorOptions(
                 content_type=requests_options.content_type, trailing_slashes=False
